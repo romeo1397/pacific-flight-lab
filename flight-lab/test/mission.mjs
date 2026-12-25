@@ -1,0 +1,19 @@
+// The rules of a short game, without the game: node test/mission.mjs
+import { Mission, MISSIONS, brief, LIVES, NEED } from '../src/mission.js';
+let bad = 0; const check = (name, ok, note = '') => { if (!ok) bad++; console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name.padEnd(58)} ${note}`); };
+const ship = name => ({ info: { name, type: 'carrier' }, st: '' }), out = s => s.st, mk = (id, plane = 'sbd3') => { const home = ship('USS Enterprise'), target = ship('IJN Akagi'); return { home, target, m: new Mission(id, { spec: { id: plane, role: plane === 'f4f3' ? 'Carrier fighter' : 'Dive bomber', nation: 'USA' }, home, target, out, state: s => s.st }) }; };
+const run = (m, sec) => { for (let t = 0; t < sec && !m.over; t += .5) m.step(.5); };
+{ const { m, target } = mk('strike'); run(m, 100); check('a strike is not over while both carriers steam', !m.over && m.lines[0].includes('Akagi'), m.lines.join(' / ')); target.st = 'knocked out'; run(m, 1); check('it is won when she is dead in the water', m.over?.won && !m.over.narrow, m.over?.why); }
+{ const { m, home } = mk('strike'); home.st = 'knocked out'; run(m, 5); check('his own carrier dead in the water does not end it', !m.over); home.st = 'sunk'; run(m, 1); check('his own carrier sunk does', m.over && !m.over.won, m.over?.why); }
+{ const { m, target } = mk('strike'); target.st = 'out of action'; run(m, 13 * 60); check('time up with her deck wrecked is a narrow victory', m.over?.won && m.over.narrow && m.report.title === 'Narrow victory', m.over?.why); }
+{ const { m } = mk('strike'); run(m, 13 * 60); check('time up with her in action is a defeat', m.over && !m.over.won && Math.abs(m.over.t - 720) < 1, m.over?.why); }
+{ const { m, home } = mk('defend', 'f4f3'); run(m, 200); home.st = 'out of action'; run(m, 400); check('defence: a wrecked deck at the end is a narrow victory', m.over?.won && m.over.narrow, m.over?.why); }
+{ const { m, home } = mk('defend', 'f4f3'); home.st = 'knocked out'; run(m, 2); check('defence: dead in the water is a defeat', m.over && !m.over.won, m.over?.why); }
+{ const { m } = mk('defend', 'f4f3'); run(m, 9 * 60); check('defence: untouched at the end is a victory', m.over?.won && !m.over.narrow && m.score >= 1000, `score ${m.score}`); }
+{ const { m } = mk('island'); for (let i = 0; i < NEED - 1; i++) m.parked(i % 2 ? 'you' : 'flight'); run(m, 5); check('island: seven burning aircraft are not enough', !m.over, m.lines[0]); m.parked('you'); run(m, 1); check('island: eight are', m.over?.won && m.s.parked.you === 4 && m.s.parked.flight === 4, m.report.rows.find(r => /ground/.test(r[0]))[1]); }
+{ const { m } = mk('strike'); let alive = true; for (let i = 0; i < LIVES; i++) alive = m.down(); check('the third aircraft lost ends it', !alive && m.over && !m.over.won && m.s.lost === LIVES, m.over?.why); }
+{ const { m, target, home } = mk('strike'); m.kill('foe', 'you'); m.kill('foe', 'gunner'); m.kill('foe', 'flak'); m.kill('wing'); m.kill('friend'); m.hit(target, false, 'you'); m.hit(target, true, 'flight'); m.hit(home, false, 'foe'); m.hit(target, false, 'foe');
+  const r = m.report, row = k => r.rows.find(x => x[0].startsWith(k))?.[1] ?? ''; check('the account names who did what', /1 by you, 1 by your gunner/.test(row('Enemy aircraft')) && /1 by you/.test(row('Bombs')) && /1 by your flight/.test(row('Torpedoes')) && row('Hits on USS Enterprise') === '1' && /1 of your flight, 1 others/.test(row('Friends lost')), r.rows.map(x => x.join(': ')).join(' | ')); }
+{ const { m } = mk('free'); run(m, 5000); check('free flight has no clock and no end', !m.over && m.lines === null && m.down()); }
+check('every mission has a brief for every aircraft', Object.keys(MISSIONS).every(id => ['sbd3', 'f4f3'].every(p => brief(id, { id: p, role: p === 'f4f3' ? 'Carrier fighter' : 'Dive bomber' }, ship('USS Enterprise'), ship('IJN Akagi')).length > 40)));
+console.log(bad ? `\n${bad} check(s) failed` : '\nall mission checks passed'); process.exit(bad ? 1 : 0);

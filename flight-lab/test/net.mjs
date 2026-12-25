@@ -1,0 +1,51 @@
+// The parts of the two-player link that need no second machine: node test/net.mjs
+import { pack, unpack, Track, Room, Lobby, kindOf, named, GLOBAL6 } from '../src/net.js';
+let bad = 0; const check = (name, ok, note = '') => { if (!ok) bad++; console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name.padEnd(58)} ${note}`); };
+{ const sdp = 'v=0\r\no=- 46117317 2 IN IP4 127.0.0.1\r\n' + 'a=candidate:1 1 udp 2113937151 192.168.1.20 56159 typ host\r\n'.repeat(6), code = await pack({ t: 'offer', s: sdp }), back = await unpack(`  ${code.slice(0, 40)}\n${code.slice(40)} `);
+  check('a connection code comes back as it went in', back.t === 'offer' && back.s === sdp && /^[A-Za-z0-9_-]+$/.test(code), `${sdp.length} characters of SDP as ${code.length} of code, and line breaks in a pasted code do no harm`);
+  let err = ''; try { await unpack('hello there'); } catch (e) { err = e.message; } check('something else is refused', !!err, err); }
+{ const T = new Track(90), at = (t, x) => ({ t, pos: x }); for (let i = 0; i < 40; i++) T.push(at(1000 + i * 33, i)); T.push(at(1100, -1)); // one that comes late is dropped
+  const a = T.at(1000 + 20 * 33 + 90 + 16.5), b = T.at(1000 + 39 * 33 + 90 + 120), c = T.at(1000 + 39 * 33 + 90 + 5000), d = T.at(0);
+  check('between two states: the two and how far', a[0].pos === 20 && a[1].pos === 21 && Math.abs(a[2] - .5) < .01, `${a[0].pos} -> ${a[1].pos} at ${a[2].toFixed(2)}`);
+  check('past the newest: that one, and for how long', b[0].pos === 39 && b[1] === null && Math.abs(b[2] - .12) < .001 && c[2] === .3, `${b[2].toFixed(2)} s ahead; never more than ${c[2]} s`);
+  check('it keeps only the last second or so', T.list.length === 30 && d[0].pos === 10 && d[2] === 0 && T.age === 1000 + 39 * 33); }
+{ const c = (a, p, typ, proto = 'udp') => `candidate:1 1 ${proto} 2113937151 ${a} ${p} typ ${typ} generation 0`, hid = '3f2a1b0c-9d8e-4f7a-b6c5-d4e3f2a1b0c9.local';
+  const home = kindOf([c(hid, 50000, 'host'), c('113.87.12.4', 3021, 'srflx')]), strict = kindOf([c(hid, 50000, 'host'), c('100.64.3.9', 3021, 'srflx'), c('100.64.3.9', 41877, 'srflx')]), six = kindOf([c(hid, 50000, 'host'), c('2408:8207:1850:2c1::7', 50001, 'srflx')]), bare = kindOf([c(hid, 50000, 'host'), c('fe80::1', 5, 'host'), c('fd00::5', 5, 'host'), c('113.87.12.4', 9, 'srflx', 'tcp')]);
+  check('a network is read from the addresses found on it', home.v4 === 'one' && !home.v6 && strict.v4 === 'many' && six.v6 && six.v4 === '' && !bare.v6 && bare.v4 === '', `one port: ${home.v4}; a port for each server: ${strict.v4}; IPv6: ${six.v6}; addresses of the house only: ${bare.v6}`);
+  const sdp = ['v=0', `a=${c(hid, 50000, 'host')}`, `a=${c('113.87.12.4', 3021, 'srflx')}`, ''].join('\r\n'), v6 = '240e:3b1:20:5::9', both = named(sdp, [], v6).split('\r\n'), lan = named(sdp, ['192.168.1.20'], '').split('\r\n');
+  check('an IPv6 address goes into the code beside the hidden name', both.length === 5 && both[1].includes(hid) && both[2] === `a=${c(v6, 50000, 'host')}` && named(sdp, [], '') === sdp && lan.length === 4 && !lan[1].includes(hid) && GLOBAL6.test(v6) && !GLOBAL6.test('fe80::1') && !GLOBAL6.test('113.87.12.4'), both[2]); }
+// the rooms of the game's site: the same checks against the game's own server (--rooms) and against the file Cloudflare runs (functions/api)
+globalThis.location ??= { href: 'https://example.test/play/?aa=1#top' };
+async function rooms(where, base) { try { const h = await Lobby.find(base), g = await Lobby.find(base), late = await Lobby.find(base); if (!h) return check(`${where}: there are rooms`, false, 'none found');
+    const id = await h.host('Zoffer'), link = h.url(); check(`${where}: the host gets a room and a link to it`, /^[A-HJ-NP-Z2-9]{6}$/.test(id) && link === `https://example.test/play/?room=${id}` && Lobby.id(link) === id && Lobby.id(` ${id.toLowerCase()} `) === id && Lobby.id('Zoffer-and-more') === '', link);
+    const wait = h.answered(), code = await g.offer(id), peek = await late.ask(id); await g.answer(id, 'Zanswer'); const back = await wait; check(`${where}: the host's code reaches whoever has the link, his answer only the host`, code === 'Zoffer' && back === 'Zanswer' && peek.answer === undefined);
+    let e1 = '', e2 = ''; try { await late.answer(id, 'Zsecond'); } catch (e) { e1 = e.message; } try { await late.offer(id); } catch (e) { e2 = e.message; } check(`${where}: a room takes one answer, and is closed to a third player`, /already joined/.test(e1) && /already joined/.test(e2), e1);
+    const bad = await fetch(`${base}/api/room`, { method: 'POST', body: JSON.stringify({ offer: '<script>' }) }), big = await fetch(`${base}/api/room`, { method: 'POST', body: JSON.stringify({ offer: 'Z'.repeat(20000) }) }), del = await fetch(`${base}/api/room/${id}`, { method: 'DELETE' }), none = await fetch(`${base}/api/room/ZZZZZZ`), odd = await fetch(`${base}/api/rooms`);
+    check(`${where}: nothing but a code is taken, and only the host closes his room`, bad.status === 400 && big.status === 400 && del.status === 403 && none.status === 404 && odd.status === 404, [bad, big, del, none, odd].map(r => r.status).join(', '));
+    h.leave(true); await new Promise(r => setTimeout(r, 150)); let e3 = ''; try { await g.offer(id); } catch (e) { e3 = e.message; } check(`${where}: the room is gone once the host has closed it`, /no longer open/.test(e3), e3);
+    await late.host('Zidle'); const idle = late.answered(); setTimeout(() => late.leave(true), 300); let why = null; try { await idle; } catch (e) { why = e; } check(`${where}: a host who stops waiting is let go`, why?.left === true); }
+  catch (e) { check(`${where}: rooms`, false, e.message); } }
+{ let sql = null; try { sql = new (await import('node:sqlite')).DatabaseSync(':memory:'); } catch { /* an older node: no SQLite in it */ }
+  if (!sql) console.log('  --   the rooms of the site (functions/api): this node has no SQLite, not checked');
+  else { const { onRequest } = await import('../functions/api/[[path]].js'), stmt = (q, a = []) => ({ bind: (...b) => stmt(q, b), run: async () => ({ success: true, meta: { changes: Number(sql.prepare(q).run(...a).changes) } }), first: async () => sql.prepare(q).get(...a) ?? null }); /* what Cloudflare's D1 looks like to that file */
+    const DB = { prepare: q => stmt(q), batch: async l => { const out = []; for (const s of l) out.push(await s.run()); return out; } }, real = globalThis.fetch, site = 'http://site.test';
+    globalThis.fetch = (url, o) => String(url).startsWith(site) ? onRequest({ request: new Request(url, o), env: { DB }, params: { path: new URL(url).pathname.split('/').slice(2) } }) : real(url, o);
+    const first = await fetch(`${site}/api/room/ABCDEF`); check('the site: asking for a room before any was ever opened is an ordinary no', first.status === 404, String(first.status));
+    await rooms('the site', site); const net = await (await fetch(`${site}/api/net`)).json(), mine = await (await fetch(`${site}/api/net`, { headers: { 'CF-Connecting-IP': '2408:8207:1850:2c1::7' } })).json(); check('the site: it tells the page the address it came from', net.you === '' && mine.you === '2408:8207:1850:2c1::7', mine.you); check('the site: it names the servers a browser asks for its public address', net.rooms === true && net.ice.length === 1 && net.ice[0].urls.every(u => u.startsWith('stun:')), net.ice[0].urls.join(', '));
+    const id = await (await Lobby.find(site)).host('Zold'), young = await fetch(`${site}/api/room/${id}`); sql.prepare('UPDATE rooms SET t = t - 901').run(); const old = await fetch(`${site}/api/room/${id}`); check('the site: a room is forgotten after fifteen minutes', young.status === 200 && old.status === 404, `${young.status}, then ${old.status}`); globalThis.fetch = real; } }
+// the table for the two codes, against the game's own server on a spare port (python3 tools/serve.py --lan); without python the checks are left out
+{ const { spawn } = await import('node:child_process'), { fileURLToPath } = await import('node:url'), port = 8963 + Math.floor(Math.random() * 30), base = `http://127.0.0.1:${port}`;
+  const srv = spawn('python3', [fileURLToPath(new URL('../tools/serve.py', import.meta.url)), '--lan', '--rooms', String(port)], { stdio: 'ignore' }); let up = false; srv.on('error', () => { });
+  for (let i = 0; i < 40 && !up; i++) { await new Promise(r => setTimeout(r, 100)); up = await fetch(`${base}/lan`).then(r => r.ok, () => false); }
+  if (!up) console.log('  --   the table on the server: python3 did not start, not checked');
+  else try { const host = await Room.find(base), guest = await Room.find(base), late = await Room.find(base);
+    check('the server says who we are and that it keeps a table', host?.open && guest?.open && host.address.length > 0 && host.address.every(a => /^\d+\.\d+\.\d+\.\d+$/.test(a) && !a.startsWith('127.')), `this machine is ${host.address.join(', ')}; the other player opens ${host.url}`);
+    const waiting = guest.guest(), answer = host.host('Zhostcode'), code = await waiting; await guest.answer('Zanswer'); const back = await answer;
+    check('a code laid down by the host reaches the guest, and his answer the host', code === 'Zhostcode' && back === 'Zanswer' && guest.n === host.n);
+    late.n = host.n; let err = ''; try { await late.answer('Zsecond'); } catch (e) { err = e.message; } check('a second answer to the same code is refused', /answered first/.test(err), err);
+    const bad1 = await fetch(`${base}/room`, { method: 'POST', body: JSON.stringify({ kind: 'offer', code: '<script>' }) }), out = await fetch(`${base}/../HANDOFF.md`);
+    check('the table takes nothing but a code, and the server gives out nothing above its folder', bad1.status === 400 && out.status === 404, `${bad1.status}, ${out.status}`);
+    host.leave(true); await new Promise(r => setTimeout(r, 150)); const t = await host.ask(); check('the host clears the table when the game has begun', t.offer === null && t.answer === null);
+    const idle = late.guest(); setTimeout(() => late.leave(), 300); let why = null; try { await idle; } catch (e) { why = e; } check('a player who stops waiting is let go', why?.left === true); await rooms('this server', base); }
+  catch (e) { check('the table on the server', false, e.message); } srv.kill(); }
+console.log(bad ? `\n${bad} check(s) failed` : '\nall link checks passed'); process.exit(bad ? 1 : 0);

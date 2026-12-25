@@ -1,0 +1,16 @@
+{
+  "name": "flight-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test/perf.mjs && node test/mission.mjs && node test/net.mjs && node test/helm.mjs && node test/i18n.mjs && node test/missile.mjs && node test/ohka.mjs && node test/jets.mjs",
+    "test:ai": "node test/ai.mjs",
+    "test:bombers": "node test/bombers.mjs",
+    "wt:record": "node tools/wt-record.mjs",
+    "test:soak": "ONLY=duel,strike,chase,land,helm node test/soak.mjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  }
+}

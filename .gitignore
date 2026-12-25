@@ -1,0 +1,5 @@
+node_modules/
+.DS_Store
+flight-lab/data/wt/*.jsonl
+art/islands/strait/
+flight-lab/dist/

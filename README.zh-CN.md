@@ -1,0 +1,78 @@
+# Pacific Flight Lab
+
+一个在浏览器里玩的太平洋战争飞行游戏。鼠标指向哪里，飞机就自己飞向哪里；俯冲、鱼雷攻击、着舰这些要你自己来。
+
+**在线试玩：https://pacific-flight-lab.pages.dev** （用带鼠标的电脑浏览器打开，不用安装）
+
+[English](README.md)
+
+![一架深蓝色的飞机从着火的航母上方拉起](docs/over-a-burning-carrier.jpg)
+
+| | |
+|---|---|
+| ![攻击战列舰](docs/attack-on-battleship.jpg) | ![命中后拉起脱离](docs/pulling-away.jpg) |
+| ![停满飞机的飞行甲板遭到攻击](docs/flight-deck-under-attack.jpg) | ![炸弹在航母上爆炸](docs/carrier-hit.jpg) |
+
+所有图片都是在游戏里用拍照模式拍的。
+
+## 有什么
+
+- **27 种飞机**，各有自己的飞行模型、挂载和毁伤：零战 21 / 22 / 52 型、九九舰爆、九七舰攻、彗星、一式陆攻、樱花、F4F 野猫、F6F 地狱猫、F8F 熊猫、F4U 海盗、SBD 无畏、TBF / TBM 复仇者、B-25、B-17、兰开斯特、B-29，还有两架后来的喷气机 F-14A 和 MiG-21bis。
+- **鼠标瞄准**：由“教官”替你打杆，类似 War Thunder 的街机模式。油门、襟翼、起落架、减速板由你控制。
+- **打哪伤哪的军舰**：航母、战列舰、巡洋舰、驱逐舰都有舱室、火灾、进水，每次命中都有剖面图。军舰会规避鱼雷，也会还击。
+- **各有打法的武器**：俯冲轰炸、用投弹瞄准镜的水平轰炸、必须低空低速投放的鱼雷、跳弹轰炸、火箭弹、Tallboy 和 Grand Slam，喷气机有红外格斗弹和热焰弹。
+- **任务**：攻击航母、舰队防空、攻击岛屿、着舰练习、自由飞行；两张地图。
+- **传奇征途**：跟着贝斯特、村田重治、江草隆繁三位飞行员，按他们真实飞过的日子一章一章打，每章单独存档。
+- **双人联网**：空战对决或航母对战。房主发一个链接，两边的浏览器直接相连（WebRTC），连不上时走中继。
+- 后座机枪手视角、**拍照模式**（P）、海图（M）、中英文界面。
+
+这是一个讲飞机和军舰、以及它们当年怎么用的游戏，是对历史的推演。地图上的地方是虚构的。
+
+## 按键
+
+| 按键 | 作用 |
+|---|---|
+| 鼠标 | 操纵方向 |
+| 左键 | 机枪机炮 |
+| 空格 | 炸弹、鱼雷、火箭弹或导弹 |
+| Shift / Ctrl、滚轮 | 油门 |
+| W S、A D、Q E | 手动俯仰、滚转、方向舵 |
+| F、G、H、B | 襟翼、起落架、减速板、机轮刹车 |
+| V | 视角：追尾、座舱、机枪手 |
+| T | 投弹瞄准镜 |
+| R | 热焰弹（喷气机） |
+| C（按住）、X（按住） | 环顾、看炸弹 |
+| Z、右键 | 放大 |
+| P | 拍照模式 |
+| M | 海图 |
+| Enter | 坠毁后在附近重新升空 |
+| Esc | 菜单 |
+
+完整的列表在菜单的 Keys 里。
+
+## 在自己电脑上运行
+
+需要较新的 Node.js（开发时用的是 25）和 Python 3。
+
+```bash
+git clone https://github.com/romeo1397/pacific-flight-lab.git
+cd pacific-flight-lab/flight-lab
+npm install
+python3 tools/serve.py
+```
+
+然后打开 http://localhost:8950 。没有构建步骤，浏览器直接加载 `flight-lab/src` 里的文件。
+
+同一个网络里两个人玩：`python3 tools/serve.py --lan`，另一位打开它打印出来的地址。
+
+测试：在 `flight-lab` 里运行 `npm test`。
+
+## 许可证
+
+代码和大部分模型用 [MIT 许可证](LICENSE)。
+
+六个飞机模型（两型零战、F4F、SBD、D3A、TBF）是照 Kaboldy 在 Wikimedia Commons 上的三视图做的，改用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 共享。细节见 `LICENSE` 末尾和 [`flight-lab/CREDITS.md`](flight-lab/CREDITS.md)。
+
+代码、模型和贴图是一个人指挥 AI 编程助手（Claude）写出来的。飞机数据来自公开资料，估计值在代码里标了 `EST`。
+
+本项目与 Gaijin Entertainment、War Thunder 以及其他任何游戏或发行商没有关系。

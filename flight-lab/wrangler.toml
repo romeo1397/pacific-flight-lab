@@ -1,0 +1,12 @@
+# The game's site on Cloudflare Pages (see README.md, "Put your own copy on the internet").
+#   python3 tools/web.py && wrangler pages deploy --branch main
+# dist/ is what tools/web.py makes; functions/ (the rooms two players meet in) is taken from this folder.
+name = "pacific-flight-lab"
+pages_build_output_dir = "dist"
+compatibility_date = "2025-09-01"
+
+# the rooms: two connection codes each, forgotten after fifteen minutes (functions/api/[[path]].js)
+[[d1_databases]]
+binding = "DB"
+database_name = "flight-lab-rooms"
+database_id = "057bc021-dc1a-415d-94a3-a4b307075ada"
