@@ -1,6 +1,8 @@
-# Pacific Flight Lab
+# Pacific Flight Lab: a Pacific War air combat game in your browser
 
-A flight game of the Pacific War that runs in the browser. Point the mouse where you want to go and the aircraft flies itself there; the rest is yours: the dive, the torpedo run, the deck landing.
+[![Play online](https://img.shields.io/badge/play-online-ffd27a?style=for-the-badge)](https://pacific-flight-lab.pages.dev) [![License: MIT](https://img.shields.io/badge/license-MIT-34525f?style=for-the-badge)](LICENSE)
+
+A free, open-source World War II flight game that you play online, in the browser, with nothing to install. Fly the dive bombers, torpedo bombers, fighters and heavy bombers of the Pacific War against aircraft carriers, battleships, cruisers and destroyers, alone or with a friend. Point the mouse where you want to go and the aircraft flies itself there; the rest is yours: the dive, the torpedo run, the deck landing.
 
 **Play it: https://pacific-flight-lab.pages.dev** (a desktop browser with a mouse; nothing to install)
 
@@ -21,7 +23,7 @@ Every picture was taken in the game with its photo mode.
 - **Mouse aim**: an instructor moves the controls for you, in the manner of War Thunder's arcade mode. Throttle, flaps, gear and dive brakes are yours.
 - **Ships that take damage where they are hit**: carriers, battleships, cruisers and destroyers with compartments, fires, flooding and a cut-away view of every hit. They steer away from torpedoes and shoot back.
 - **Weapons with their own ways**: dive bombing, level bombing through a bombsight, torpedoes that must be dropped low and slow, skip bombing, rockets, Tallboy and Grand Slam, and heat-seeking missiles against flares for the jets.
-- **Missions**: carrier strike, fleet defence, island strike, carrier landing, free flight; two maps.
+- **Missions**: carrier strike, fleet defence, island strike, carrier landing, free flight; three maps: an atoll, a strait and a canyon to chase through.
 - **Legends**: chapters that follow Lt. Richard H. Best, Lt. Cdr. Shigeharu Murata and Lt. Cdr. Takashige Egusa through days they flew, with a saved game for each.
 - **A flying lesson** of two minutes, offered on a first visit: the controls one at a time, with nothing shooting back.
 - **Two players over the internet**: a joint strike (the two of you on one side against the enemy carrier, each seeing what the other's bombs and torpedoes do to her), a duel, or a carrier battle. The host sends a link; the two browsers talk to each other directly (WebRTC), through a relay when they must.
