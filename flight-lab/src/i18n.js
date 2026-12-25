@@ -192,7 +192,7 @@ const D = {
   'Broke up - too fast': '空中解体：速度太快', 'Broke up - too many G': '空中解体：过载太大', 'Flew into the rocks': '撞上了岩石', 'Caught a wire': '钩住了拦阻索', Crashed: '坠毁', 'Ditched in the sea': '迫降在海上', 'Gear collapsed - too hard': '起落架折断：着陆太重',
   'Ready. The deck crew moved you back for take-off': '就绪。甲板人员已把你推回起飞位置', 'Ready for take-off': '可以起飞', 'Flaps retracted - too fast': '襟翼已收起：速度太快', 'Gear retracted - too fast': '起落架已收起：速度太快',
   'The ships': '舰炮', 'Your gunner': '你的机枪手', Flak: '高射炮', 'The other player': '对方玩家', 'The airfield': '机场', 'Your carrier': '你的航母', 'The enemy carrier': '敌方航母', Airfield: '机场',
-  'Enter: back to your start': 'Enter：回到出发点', 'Enter: a new aircraft, near the other player': 'Enter：换一架新飞机，在对手附近', 'Paused': '已暂停', 'Click to fly on. Esc: menu': '点一下画面继续飞。Esc：菜单', 'Enter or Backspace: fly it again': 'Enter 或 Backspace：再飞一次', 'Enter: back in the air near here': 'Enter：在附近空中重生', 'Backspace: start again': 'Backspace：重新开始', 'Press Enter to fly again': '按 Enter 再飞一次',
+  'Enter: back to your start': 'Enter：回到出发点', 'Let go nearer this time. Space: light a rocket motor': '这次投放得更近。空格：点燃一台火箭发动机', 'Enter: a new aircraft, near the other player': 'Enter：换一架新飞机，在对手附近', 'Paused': '已暂停', 'Click to fly on. Esc: menu': '点一下画面继续飞。Esc：菜单', 'Enter or Backspace: fly it again': 'Enter 或 Backspace：再飞一次', 'Enter: back in the air near here': 'Enter：在附近空中重生', 'Backspace: start again': 'Backspace：重新开始', 'Press Enter to fly again': '按 Enter 再飞一次',
   'Backspace: fly it again': 'Backspace：再飞一次', 'Esc: menu': 'Esc：菜单', 'Or fly on': '或者继续飞', 'M: close the chart': 'M：关闭海图',
   // ---------- two players
   'The other player left': '对方离开了', 'The other player is not flying yet': '对方还没起飞', Duel: '对决',
