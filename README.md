@@ -110,8 +110,14 @@ The code, the models and the textures were written with AI coding assistants (Cl
 
 ## Licence
 
-The code and most of the models are under the [MIT licence](LICENSE).
+| What | Licence | What it asks |
+|---|---|---|
+| The code | [MIT](LICENSE) | keep the copyright notice and the licence text with it |
+| The artwork: models, textures, maps, pictures, and the scripts in `art/` that build them | [CC BY 4.0](LICENSE-ASSETS.md) | credit Pacific Flight Lab, with a link, where people can see it |
+| Six aircraft models (both Zeros, the F4F, SBD, D3A and TBF), made from three-view drawings by Kaboldy on Wikimedia Commons | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | credit, and share changed versions under the same licence |
 
-Six aircraft models (both Zeros, the F4F, SBD, D3A and TBF) were made from three-view drawings by Kaboldy on Wikimedia Commons and are shared under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) instead. The details are in [`NOTICE.md`](NOTICE.md) and [`flight-lab/CREDITS.md`](flight-lab/CREDITS.md).
+**The name.** "Pacific Flight Lab" is the name of this game and of its site, and no licence here gives a right to it. A changed version, or a copy on another site, needs a name of its own and must not be presented as the original. Saying that it is based on Pacific Flight Lab is welcome.
+
+If you build something on this, a link back is appreciated even where the licence does not ask for it. The details are in [`NOTICE.md`](NOTICE.md) and [`flight-lab/CREDITS.md`](flight-lab/CREDITS.md).
 
 This project has no connection with Gaijin Entertainment or War Thunder, or with any other game or its publisher.

@@ -72,9 +72,15 @@ python3 tools/serve.py
 
 ## 许可证
 
-代码和大部分模型用 [MIT 许可证](LICENSE)。
+| 内容 | 许可证 | 要求 |
+|---|---|---|
+| 代码 | [MIT](LICENSE) | 保留版权声明和许可证文本 |
+| 美术资产：模型、贴图、地图、图片，以及 `art/` 里生成它们的脚本 | [CC BY 4.0](LICENSE-ASSETS.md) | 在别人看得到的地方署名 Pacific Flight Lab 并附链接 |
+| 六个飞机模型（两型零战、F4F、SBD、D3A、TBF），照 Kaboldy 在 Wikimedia Commons 上的三视图做的 | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | 署名，改过的版本用同样的许可证共享 |
 
-六个飞机模型（两型零战、F4F、SBD、D3A、TBF）是照 Kaboldy 在 Wikimedia Commons 上的三视图做的，改用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 共享。细节见 [`NOTICE.md`](NOTICE.md) 和 [`flight-lab/CREDITS.md`](flight-lab/CREDITS.md)。
+**关于名字。** "Pacific Flight Lab" 是这个游戏和它的网站的名字，这里的任何许可证都不授予使用这个名字的权利。改过的版本，或者放到别的网站上的副本，要另起名字，也不能说成是原版。欢迎注明"基于 Pacific Flight Lab"。
+
+如果你在它的基础上做了东西，即使许可证没有要求，也希望你能附一个链接。细节见 [`NOTICE.md`](NOTICE.md) 和 [`flight-lab/CREDITS.md`](flight-lab/CREDITS.md)。
 
 代码、模型和贴图是一个人指挥 AI 编程助手（Claude）写出来的。飞机数据来自公开资料，估计值在代码里标了 `EST`。
 

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { smooth, clamp } from './fm.js';
 import { Ocean, SEA, WATER, NOISE, waves, VDEPTH, VDEPTH_PARS } from './ocean.js';
-import { islandAt, landMaterial, plantPalms, showIslands, shoal, DEPTH } from './islands.js';
+import { islandAt, landMaterial, plantPalms, showIslands, shoal, DEPTH, field, skin, sheetAt } from './islands.js';
 export const SUN = new THREE.Vector3();
 const col = (r, g, b) => ({ value: new THREE.Vector3(r, g, b) });
 export const uni = { sunDir: { value: SUN }, time: { value: 0 }, zen: col(0, 0, 0), hor: col(0, 0, 0), sunC: col(1, 1, 1), foamC: col(1, 1, 1), cLit: col(1, 1, 1), cDark: col(1, 1, 1), over: { value: 0 }, cover: { value: 0 }, seaH: { value: 1 }, fogD: { value: 21000 }, ...waves, ...shoal };
@@ -26,12 +26,18 @@ const FOG = 'uniform float fogD; float fogOf(float d){ return 1.-exp(-pow(d/fogD
 export function runwayAt(x, z) { return Math.abs(x) < 24 && Math.abs(z) < 760; }
 const edge = (x, z) => { const a = Math.atan2(z / 1.25, x), r = Math.hypot(x, z / 1.25); return r / (760 + 70 * Math.sin(3 * a + 1) + 40 * Math.sin(7 * a)); };
 export function ground(x, z) { // height of the surface; 0 = sea
-  if (x < -1300 || z < -1300 || z > 1300 || x > 1300) return islandAt(x, z); const e = edge(x, z); if (e > 1.02) return 0;
+  if (x < -1300 || z < -1300 || z > 1300 || x > 1300) return islandAt(x, z); const F = field.t; if (F?.dug) { const u = (x - F.x0) * F.k, v = (z - F.z0) * F.k; if (u >= 0 && v >= 0 && u < F.n - 1 && v < F.n - 1 && F.dug[(v | 0) * F.n + (u | 0)]) return Math.max(0, sheetAt(F, u, v)); } /* where a bomb has dug (terra.js) */ const e = edge(x, z); if (e > 1.02) return 0;
   return Math.max(0, 4 * smooth(1.02, 0.93, e));
 }
 // where bushes and palms stand on the atoll: soft patches, 0..1
 const h2 = (i, j) => { let t = Math.imul(i, 374761393) + Math.imul(j, 668265263) | 0; t = Math.imul(t ^ t >>> 13, 1274126177); return ((t ^ t >>> 16) >>> 0) / 4294967296; }, vn = (x, z) => { const i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (h2(i, j) * (1 - a) + h2(i + 1, j) * a) * (1 - b) + (h2(i, j + 1) * (1 - a) + h2(i + 1, j + 1) * a) * b; };
 const thicket = (x, z) => clamp(.5 + 1.5 * (.55 * vn(x / 140, z / 140) + .3 * vn(x / 52 + 9, z / 52) + .15 * vn(x / 21, z / 21 + 5) - .5), 0, 1);
+// the airfield's island as a sheet of heights, 12 m a cell: the same kind as the islands, so that bombs dig into it in the same way
+export function airfield(scene, mat) { const n = 191, ext = 1150, size = ext * 2, H = new Int16Array(n * n), ao = new Uint8Array(n * n).fill(255), veg = new Uint8Array(n * n), hash = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
+  for (let j = 0, p = 0; j < n; j++) for (let i = 0; i < n; i++, p++) { const x = (i / (n - 1) * 2 - 1) * ext, z = (j / (n - 1) * 2 - 1) * ext, e = edge(x, z); H[p] = Math.round((e > 1.02 ? -3 * smooth(1.02, 1.15, e) : ground(x, z)) / .025); const f = thicket(x, z), s = smooth(.96, .82, e) * smooth(34, 75, Math.abs(x)); veg[p] = 255 * clamp(s * (.18 + .62 * smooth(.35, .7, f) + .12 * hash(i, j)), 0, 1); }
+  const t = field.t = skin({ x0: -ext, z0: -ext, size, n, k: (n - 1) / size, H, mat }, ao, veg), I = []; for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const p = j * n + i; I.push(p, p + n, p + n + 1, p, p + n + 1, p + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', t.P); g.setAttribute('normal', t.Nn); g.setAttribute('bake', t.B); g.setIndex(I); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.position.set(t.x0, 0, t.z0); m.userData.box = [0, n - 1, 0, n - 1]; scene.add(m); t.root = m; t.near = [m]; t.lod = [m]; return t; }
+export const props = [], strip = { mesh: null }; // what stands on the airfield, and its runway
 export function buildWorld(scene, low = false) { // low: the cheaper picture (main.js, gfx)
   scene.fog = new THREE.FogExp2(0xa9c1d2, 0.000042);
   const sun = new THREE.DirectionalLight(0xfff0d8, 3.1); sun.castShadow = !low; sun.shadow.mapSize.set(2048, 2048);
@@ -57,19 +63,15 @@ export function buildWorld(scene, low = false) { // low: the cheaper picture (ma
   sea.frustumCulled = false; sea.renderOrder = 1; /* after the land, the ships and the aircraft: the water under them is not worked out */ scene.add(sea);
 
   // atoll
-  const n = 190, ext = 1150, pos = [], bake = [], idx = [], hash = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
-  for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) { const x = (i / n * 2 - 1) * ext, z = (j / n * 2 - 1) * ext * 1.0, e = edge(x, z), y = e > 1.02 ? -3 * smooth(1.02, 1.15, e) : ground(x, z); pos.push(x, y, z);
-    const f = thicket(x, z), s = smooth(.96, .82, e) * smooth(34, 75, Math.abs(x)); bake.push(1, s * (.18 + .62 * smooth(.35, .7, f) + .12 * hash(i, j))); }
-  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const a = i * (n + 1) + j, b = a + 1, d = a + n + 1; idx.push(a, b, d, b, d + 1, d); }
-  const ig = new THREE.BufferGeometry(); ig.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ig.setAttribute('bake', new THREE.Float32BufferAttribute(bake, 2)); ig.setIndex(idx); ig.computeVertexNormals();
-  scene.add(new THREE.Mesh(ig, landMaterial()));
+  const hash = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
+  airfield(scene, landMaterial());
   const cv = document.createElement('canvas'); cv.width = 128; cv.height = 2048; const g = cv.getContext('2d'); g.fillStyle = '#8b8778'; g.fillRect(0, 0, 128, 2048);
   for (let i = 0; i < 5200; i++) { const v = 105 + Math.random() * 55 | 0; g.fillStyle = `rgba(${v},${v - 5},${v - 20},.33)`; g.fillRect(Math.random() * 128, Math.random() * 2048, 1 + Math.random() * 5, 2 + Math.random() * 24); }
   g.fillStyle = 'rgba(30,28,25,.28)'; g.fillRect(44, 60, 9, 1928); g.fillRect(75, 60, 9, 1928); g.fillStyle = 'rgba(238,236,226,.85)'; for (let y = 90; y < 1980; y += 72) g.fillRect(62, y, 4, 38); for (const y of [16, 2010]) for (let x = 14; x < 112; x += 14) g.fillRect(x, y, 7, 24);
-  const rt = new THREE.CanvasTexture(cv); rt.colorSpace = THREE.SRGBColorSpace; rt.anisotropy = 16; const rw = new THREE.Mesh(new THREE.PlaneGeometry(48, 1520).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: rt, roughness: .95 })); rw.position.y = 4.04; rw.receiveShadow = true; scene.add(rw);
-  const box = (x, z, w, h, d, k) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: k, roughness: .9 })); m.position.set(x, 4 + h / 2, z); scene.add(m); };
-  for (let i = 0; i < 4; i++) { const z = -190 + i * 95, r = new THREE.Mesh(new THREE.CylinderGeometry(17, 17, 42, 24, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0x6d7361, roughness: .8 })); r.rotation.set(0, 0, Math.PI / 2); r.scale.x = .62; r.position.set(105, 4, z); scene.add(r); }
-  box(80, 270, 9, 15, 9, 0x8d8a78); box(80, 270, 12, 4, 12, 0x4c5a55); box(-150, 90, 40, 5, 14, 0x857f69); box(-150, 125, 40, 5, 14, 0x857f69); for (const z of [-60, -30, 0]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, 8, 28), new THREE.MeshStandardMaterial({ color: 0xa3a698, roughness: .7 })); t.position.set(-170, 8, z); scene.add(t); }
+  const rt = new THREE.CanvasTexture(cv); rt.colorSpace = THREE.SRGBColorSpace; rt.anisotropy = 16; const rw = new THREE.Mesh(new THREE.PlaneGeometry(48, 1520, 16, 506).rotateX(-Math.PI / 2) /* squares of 3 m: a crater takes some of them away */, new THREE.MeshStandardMaterial({ map: rt, roughness: .95 })); rw.position.y = 4.04; rw.receiveShadow = true; scene.add(rw); strip.mesh = rw;
+  const box = (x, z, w, h, d, k) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: k, roughness: .9 })); m.position.set(x, 4 + h / 2, z); scene.add(m); props.push(m); };
+  for (let i = 0; i < 4; i++) { const z = -190 + i * 95, r = new THREE.Mesh(new THREE.CylinderGeometry(17, 17, 42, 24, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0x6d7361, roughness: .8 })); r.rotation.set(0, 0, Math.PI / 2); r.scale.x = .62; r.position.set(105, 4, z); scene.add(r); props.push(r); }
+  box(80, 270, 9, 15, 9, 0x8d8a78); box(80, 270, 12, 4, 12, 0x4c5a55); box(-150, 90, 40, 5, 14, 0x857f69); box(-150, 125, 40, 5, 14, 0x857f69); for (const z of [-60, -30, 0]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, 8, 28), new THREE.MeshStandardMaterial({ color: 0xa3a698, roughness: .7 })); t.position.set(-170, 8, z); scene.add(t); props.push(t); }
   const palms = []; for (let i = 0; i < 9000 && palms.length < 620; i++) { const x = (hash(i, 1) * 2 - 1) * 800, z = (hash(i, 2) * 2 - 1) * 1000; if (edge(x, z) > .92 || Math.abs(x) < 85 || thicket(x, z) < .5 || (Math.abs(x) < 190 && Math.abs(z) < 320)) continue; palms.push([x, ground(x, z), z]); }
   plantPalms(scene, palms);
 
