@@ -71,7 +71,7 @@ python3 tools/serve.py
 
 代码和大部分模型用 [MIT 许可证](LICENSE)。
 
-六个飞机模型（两型零战、F4F、SBD、D3A、TBF）是照 Kaboldy 在 Wikimedia Commons 上的三视图做的，改用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 共享。细节见 `LICENSE` 末尾和 [`flight-lab/CREDITS.md`](flight-lab/CREDITS.md)。
+六个飞机模型（两型零战、F4F、SBD、D3A、TBF）是照 Kaboldy 在 Wikimedia Commons 上的三视图做的，改用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 共享。细节见 [`NOTICE.md`](NOTICE.md) 和 [`flight-lab/CREDITS.md`](flight-lab/CREDITS.md)。
 
 代码、模型和贴图是一个人指挥 AI 编程助手（Claude）写出来的。飞机数据来自公开资料，估计值在代码里标了 `EST`。
 

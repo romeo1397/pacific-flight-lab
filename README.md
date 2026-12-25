@@ -109,6 +109,6 @@ The code, the models and the textures were written with AI coding assistants (Cl
 
 The code and most of the models are under the [MIT licence](LICENSE).
 
-Six aircraft models (both Zeros, the F4F, SBD, D3A and TBF) were made from three-view drawings by Kaboldy on Wikimedia Commons and are shared under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) instead. The details are at the end of `LICENSE` and in [`flight-lab/CREDITS.md`](flight-lab/CREDITS.md).
+Six aircraft models (both Zeros, the F4F, SBD, D3A and TBF) were made from three-view drawings by Kaboldy on Wikimedia Commons and are shared under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) instead. The details are in [`NOTICE.md`](NOTICE.md) and [`flight-lab/CREDITS.md`](flight-lab/CREDITS.md).
 
 This project has no connection with Gaijin Entertainment or War Thunder, or with any other game or its publisher.
