@@ -194,7 +194,15 @@ const D = {
   'The ships': '舰炮', 'Your gunner': '你的机枪手', Flak: '高射炮', 'The other player': '对方玩家', 'The airfield': '机场', 'Your carrier': '你的航母', 'The enemy carrier': '敌方航母', Airfield: '机场',
   'Enter: back to your start': 'Enter：回到出发点', 'Let go nearer this time. Space: light a rocket motor': '这次投放得更近。空格：点燃一台火箭发动机', 'Enter: a new aircraft, near the other player': 'Enter：换一架新飞机，在对手附近', 'Paused': '已暂停', 'Click to fly on. Esc: menu': '点一下画面继续飞。Esc：菜单', 'Enter or Backspace: fly it again': 'Enter 或 Backspace：再飞一次', 'Enter: back in the air near here': 'Enter：在附近空中重生', 'Backspace: start again': 'Backspace：重新开始', 'Press Enter to fly again': '按 Enter 再飞一次',
   'Backspace: fly it again': 'Backspace：再飞一次', 'Esc: menu': 'Esc：菜单', 'Or fly on': '或者继续飞', 'M: close the chart': 'M：关闭海图',
+  // ---------- the flying lesson
+  'First time here?': '第一次来？', 'A flying lesson of two minutes shows the controls, one at a time. Nothing shoots back.': '两分钟的飞行教学，一次教一个操作。没有人向你开火。', 'Fly the lesson': '开始教学', 'No, thanks': '不用了', 'Fly the flying lesson': '重飞一次飞行教学', 'Esc: leave the lesson': 'Esc：退出教学', 'Good.': '很好。',
+  'Move the mouse. The aircraft flies to the white circle by itself.': '移动鼠标。飞机会自己飞向白色圆圈。', 'Hold Ctrl to close the throttle. Then hold Shift to open it again.': '按住 Ctrl 收油门，再按住 Shift 把油门推回去。', 'Left click: fire the guns.': '鼠标左键：开火。',
+  'Hold C and move the mouse: look around. Let go to look ahead again.': '按住 C 再移动鼠标：环顾四周。松开回到正前方。', 'V changes the seat: the cockpit, the rear gun, and behind the aircraft again. Press it until you are back.': 'V 切换座位：座舱、后座机枪，再回到机尾后方。一直按到回来为止。',
+  'The enemy carrier is ahead, under the orange mark. Dive at her and press Space to drop the bomb.': '敌方航母就在前方，橙色标记下面。朝它俯冲，按空格投弹。', 'Hold X to watch the bomb fall.': '按住 X 看炸弹落下。',
+  'That is the whole of it. Esc opens the menu: missions, 27 aircraft, the legends and two players. M: chart. Enter after going down: back in the air.': '就这些。Esc 打开菜单：任务、27 架飞机、传奇履历和双人联机都在那里。M：海图。被击落后按 Enter：回到空中。',
   // ---------- two players
+  'Joint strike': '协同攻击', teammate: '队友', Teammate: '队友', You: '你', 'Aircraft lost': '损失的飞机', 'Your teammate shot down an enemy aircraft': '队友击落了一架敌机', 'Your teammate has lost his last aircraft': '队友的最后一架飞机也没了', 'Your teammate is still flying: the battle goes on': '队友还在飞：战斗继续',
+  'Connected. Joint strike: the two of you fly for the same navy and knock out the enemy carrier together. Each of you sees what the other does to her. The host chooses the navy; each of you has six aircraft.': '已连接。协同攻击：你们两人同属一方海军，一起击毁敌方航母。对方给敌舰造成的伤害，你这边也看得到。海军由主机决定；每人有六架飞机。',
   'The other player left': '对方离开了', 'The other player is not flying yet': '对方还没起飞', Duel: '对决',
   'Connected. Pick an aircraft and start in the air: you meet head-on, three kilometres apart. Enter after going down puts you back in the air, three kilometres ahead of the other player.': '已连接。选一架飞机从空中开始：你们相距三公里迎头相遇。被击落后按 Enter 回到空中，出现在对手前方三公里处。',
   'Making your code…': '正在生成你的代码…', '1. Send your code to the other player.  2. Paste the code he sends back, then press Connect.': '1. 把你的代码发给对方。  2. 粘贴对方发回的代码，然后按“连接”。',
@@ -261,6 +269,9 @@ const PART = { wing: '翼', 'wing tip': '翼尖', 'wing spar': '翼梁', aileron
 const side = s => /^l/i.test(s) ? '左' : '右';
 // sentence patterns, the particular before the general. Each gets the parts the pattern caught and returns the Chinese
 const RULES = [
+  // a joint strike (before 'Hits on …', which would take its line)
+  [/^Hits on enemy ships: you (\d+), teammate (\d+)$/, (a, b) => `命中敌舰：你 ${a}，队友 ${b}`], [/^teammate's aircraft (\d+)$/, a => `队友剩余飞机 ${a}`], [/^Teammate: (torpedo|bomb) hit(?: on (.+))?$/, (k, s) => `队友的${k === 'torpedo' ? '鱼雷' : '炸弹'}命中${s ? tr(s) : ''}`],
+  [/^Your teammate is down: he has (\d+) aircraft left$/, n => `队友被击落：他还剩 ${n} 架飞机`], [/^Joint strike: you fly for the host's navy\. Your aircraft is now the (.+)$/, n => `协同攻击：你和主机同属一方海军。你的飞机已换成${tr(n)}`],
   [/^Hit (.+) (\d+) times: (\d+) so far$/, (e, n, g) => `命中${tr(e)} ${n} 次：已命中 ${g} 次`], [/^(.+) has taken (\d+) hits and is out of the fight$/, (e, n) => `${tr(e)}中弹 ${n} 次，退出战斗`],
   [/^That day he flew the (.+)\. Any aircraft of the (US|Japanese) Navy may be taken instead: choose it in the list below\.$/, (n, k) => `那天他飞的是${tr(n)}。也可以换成${k === 'US' ? '美国' : '日本'}海军的任意一架飞机：在下面的列表里选。`],
   [/^Photo mode: (.+)$/, n => `拍照模式：${tr(n)}`],

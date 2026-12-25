@@ -23,7 +23,8 @@ Every picture was taken in the game with its photo mode.
 - **Weapons with their own ways**: dive bombing, level bombing through a bombsight, torpedoes that must be dropped low and slow, skip bombing, rockets, Tallboy and Grand Slam, and heat-seeking missiles against flares for the jets.
 - **Missions**: carrier strike, fleet defence, island strike, carrier landing, free flight; two maps.
 - **Legends**: chapters that follow Lt. Richard H. Best, Lt. Cdr. Shigeharu Murata and Lt. Cdr. Takashige Egusa through days they flew, with a saved game for each.
-- **Two players over the internet**: a duel or a carrier battle. The host sends a link; the two browsers talk to each other directly (WebRTC), through a relay when they must.
+- **A flying lesson** of two minutes, offered on a first visit: the controls one at a time, with nothing shooting back.
+- **Two players over the internet**: a joint strike (the two of you on one side against the enemy carrier, each seeing what the other's bombs and torpedoes do to her), a duel, or a carrier battle. The host sends a link; the two browsers talk to each other directly (WebRTC), through a relay when they must.
 - **Gunner seats** on the aircraft that had them, a **photo mode** (P), a chart (M), English and Chinese.
 
 It is a game about machines and how they were flown, told as a reconstruction of history. The places on the maps are invented.
