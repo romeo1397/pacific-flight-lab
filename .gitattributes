@@ -1,0 +1,2 @@
+# GitHub counts the languages of a repository: the Blender scripts that build the models are left out of the count, so that it is listed as the JavaScript game it is
+art/** linguist-detectable=false
