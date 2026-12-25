@@ -59,6 +59,7 @@ export class Pilot {
     this.clock += dt; if (this.done) this.away += dt; this.fire = this.drop = this.airbrake = this.steep = false; this.throttle = 1; this.floor = this.k.deck; this.skip = null; this.reach = 1e9; // reach: metres he means to go on the way his nose points (plan looks no farther for mountains)
     this.watch(dt, W);
     if (this.lead?.ai?.done && !this.free) this.done = true; // his leader has turned for home
+    if (this.gorge) { this.choose(dt, W); if (this.gorge.fly(this, dt, W)) return; } // the Canyon map: down between the walls (gorge.js)
     if (this.passive || this.wait) { if (this.threat) this.defend(dt); else this.idle(dt); this.fire = this.drop = false; }
     else if (this.done && this.base && !this.base.gone && !this.threat) this.goHome();
     else if (this.job === 'fighter') this.fighter(dt, W);

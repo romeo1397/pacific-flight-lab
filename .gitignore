@@ -3,3 +3,4 @@ node_modules/
 flight-lab/data/wt/*.jsonl
 art/islands/strait/
 flight-lab/dist/
+art/islands/canyon/

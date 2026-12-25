@@ -185,7 +185,7 @@ const D = {
   // ---------- flying
   'Back in the air': '回到空中', 'Flaps shot away': '襟翼被打掉了', 'Fixed landing gear': '固定式起落架', 'Gear locked on the ground': '在地面上起落架锁定', 'Landing gear wrecked: it will not come down': '起落架损毁：放不下来',
   'Rear gun: the mouse aims, left button fires. The aircraft flies level. V: back to the pilot': '后座机枪：鼠标瞄准，左键开火。飞机自动平飞。按 V 回到飞行员',
-  'The rear gun is out of action': '后座机枪无法使用', 'The bombsight is for bombs: there is none aboard': '投弹镜只能用来投炸弹：机上没有炸弹', Map: '地图', Graphics: '画质', Automatic: '自动', High: '高', Low: '低', 'Leave the two-player link first, then change the graphics': '先断开双人连接，再改画质', 'Graphics set to low for this machine: the menu can change it': '这台机器已改用低画质：可以在菜单里改回', Atoll: '环礁', Strait: '海峡', 'Leave the two-player link first, then change the map': '先断开双人连接，再换地图', 'Nothing to drop': '没有可投的挂载', 'Empty: land on your carrier or the airfield to rearm': '弹药打光了：降落到航母或机场补给', 'Nothing left to drop': '已经没有挂载了', 'Not on the ground': '在地面上不行',
+  'The rear gun is out of action': '后座机枪无法使用', 'The bombsight is for bombs: there is none aboard': '投弹镜只能用来投炸弹：机上没有炸弹', Map: '地图', Graphics: '画质', Automatic: '自动', High: '高', Low: '低', 'Leave the two-player link first, then change the graphics': '先断开双人连接，再改画质', 'Graphics set to low for this machine: the menu can change it': '这台机器已改用低画质：可以在菜单里改回', Atoll: '环礁', Strait: '海峡', Canyon: '峡谷', 'Canyon chase': '峡谷追逐', 'Follow him into the canyon. Mind the arches: they are rock': '跟他钻进峡谷。小心石拱：撞上就坠毁', 'Leave the two-player link first, then change the map': '先断开双人连接，再换地图', 'Nothing to drop': '没有可投的挂载', 'Empty: land on your carrier or the airfield to rearm': '弹药打光了：降落到航母或机场补给', 'Nothing left to drop': '已经没有挂载了', 'Not on the ground': '在地面上不行',
   'Torpedo away: hold X to follow it': '鱼雷已投下：按住 X 跟随观察', 'Hold X to watch it fall': '按住 X 看它落下', 'The torpedo fell on the deck and did not arm: drop it into the water, 500 m or more away': '鱼雷落在甲板上，没有解除保险：要投进水里，距离 500 m 以上',
   'The torpedo hit land': '鱼雷撞上了陆地', 'The torpedo broke up: drop it from below 130 m': '鱼雷摔坏了：要在 130 m 以下投放', 'The torpedo dived to the bottom: fly level when you drop it': '鱼雷扎进了海底：投放时要平飞', 'Torpedo running': '鱼雷航行中',
   'The torpedo had not armed yet: drop it 500 m or more away': '鱼雷还没解除保险：要在 500 m 以外投放', 'The torpedo ran ashore': '鱼雷冲上了岸', 'Torpedo at the end of its run': '鱼雷航程耗尽',
@@ -264,7 +264,7 @@ Object.assign(D, {
   'Unlimited ammunition': '弹药无限', 'Limited ammunition': '弹药有限', Invincible: '无敌',
   'Mixed pilots': '敌方水平混合', 'Rookie pilots': '敌方新手', 'Regular pilots': '敌方普通', 'Veteran pilots': '敌方老手', 'Ace pilots': '敌方王牌', 'Enemy does not attack': '敌机不攻击',
 });
-const TELE = { SIGHT: '瞄具', SEAT: '炮位', THR: '油门', SPD: '速度', ALT: '高度', CLIMB: '爬升', G: '过载', MSL: '导弹', FLARE: '焰弹', GUNS: '机枪', REAR: '后座', LOAD: '挂载', FLAPS: '襟翼', GEAR: '起落' }; // two characters each: the values stay in one column
+const TELE = { FPS: '帧率', SIGHT: '瞄具', SEAT: '炮位', THR: '油门', SPD: '速度', ALT: '高度', CLIMB: '爬升', G: '过载', MSL: '导弹', FLARE: '焰弹', GUNS: '机枪', REAR: '后座', LOAD: '挂载', FLAPS: '襟翼', GEAR: '起落' }; // two characters each: the values stay in one column
 const PART = { wing: '翼', 'wing tip': '翼尖', 'wing spar': '翼梁', aileron: '副翼', flap: '襟翼', 'wing tank': '翼油箱', tailplane: '水平尾翼', elevator: '升降舵', 'landing gear': '起落架', 'wing lost': '翼折断', 'wing burnt off': '翼烧断', 'wing folded under the load': '翼过载折断' };
 const side = s => /^l/i.test(s) ? '左' : '右';
 // sentence patterns, the particular before the general. Each gets the parts the pattern caught and returns the Chinese
@@ -339,7 +339,7 @@ export function tr(s) {
   let o = D[s]; if (o !== undefined) return o; o = cache.get(s); if (o !== undefined) return o;
   if (s.includes('\n')) return s.split('\n').map(tr).join('\n');
   const core = s.trim(); if (core.length !== s.length) { const i = s.indexOf(core); return s.slice(0, i) + tr(core) + s.slice(i + core.length); }
-  let m = /^SEAT\s+(\d+\/\d+) (.*)$/.exec(s); if (m) return `${TELE.SEAT}  ${m[1]} ${tr(m[2])}`; m = /^(THR|SPD|ALT|CLIMB|G|MSL|FLARE|GUNS|REAR|LOAD|FLAPS|GEAR|SIGHT)\s+(.*)$/.exec(s); if (m) return `${TELE[m[1]]}  ${tr(m[2])}`;
+  let m = /^SEAT\s+(\d+\/\d+) (.*)$/.exec(s); if (m) return `${TELE.SEAT}  ${m[1]} ${tr(m[2])}`; m = /^(FPS|THR|SPD|ALT|CLIMB|G|MSL|FLARE|GUNS|REAR|LOAD|FLAPS|GEAR|SIGHT)\s+(.*)$/.exec(s); if (m) return `${TELE[m[1]]}  ${tr(m[2])}`;
   if (!/[A-Za-z]/.test(s.replace(UNITS, ''))) return s; // numbers with their units
   if (/ {2,}/.test(s)) return s.split(/( {2,})/).map((p, i) => i % 2 ? p : tr(p)).join('');
   o = D[cap(s)]; if (o === undefined) for (const [re, f] of RULES) { m = re.exec(s); if (m) { o = f(...m.slice(1)) ?? undefined; if (o !== undefined) break; } }

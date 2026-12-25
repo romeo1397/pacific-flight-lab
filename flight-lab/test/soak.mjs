@@ -1,5 +1,5 @@
 // Soak test: the simulation left running by itself, with its invariants checked at every step.
-//   node test/soak.mjs [seconds per case = 180] [seed = 1] [map = atoll | strait]
+//   node test/soak.mjs [seconds per case = 180] [seed = 1] [map = atoll | strait | canyon]
 //   ONLY=duel,strike,chase,land,helm,fleet,sortie   only these groups of cases        CASE=<text>   only the cases whose name contains it
 //   STACK=1   print the stack of every exception in full, and every aircraft lost by its own doing      BOX=1   with the last five seconds of each of those
 //   TRACE=<part of a ship's name>   one line a second about her
@@ -13,7 +13,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const ARG = process.argv.slice(2), SEC = +(ARG[0] ?? 180) || 180, SEED = +(ARG[1] ?? 1) || 1, MAP = ARG[2] === 'strait' ? 'strait' : 'atoll';
+const ARG = process.argv.slice(2), SEC = +(ARG[0] ?? 180) || 180, SEED = +(ARG[1] ?? 1) || 1, MAP = ['strait', 'canyon'].includes(ARG[2]) ? ARG[2] : 'atoll';
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null, CASE = process.env.CASE ?? '', STACK = !!process.env.STACK, BOX = !!process.env.BOX, TRACE = process.env.TRACE ?? '';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
