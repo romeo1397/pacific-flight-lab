@@ -193,6 +193,7 @@ export const AIRCRAFT = {
     engines: [[-2.95, .3, -3.24], [2.95, .3, -3.24]], gyr: [.31, .33, .42], wheels: [[2.95, -2.2, .7], [0, -2.2, -4.3]], touch: [[0, -.9, -1.5], [0, -.7, 3], [10.2, .5, .3], [-10.2, .5, .3], [0, -.4, -5.6], [2.95, -.6, -2.4], [-2.95, -.6, -2.4]],
     clMax: 1.45, clFlap: .6, oswald: .8, gMax: 3.8, gMin: -1.5, propDia: 3.83, engine: { cyl: 14, blades: 3, ratio: .5625, rpm: 2600 },
     roll: [[250, 20], [350, 28], [450, 25], [550, 15]], feel: { nose: .58, bank: .52, stiff: [330, 547, .6] }, airbrake: 0, fixedGear: false, flapVmax: 265, gearVmax: 275, flapDeg: 45, tailUp: 1.6, bay: true, stick: 2,
+    deck: [90, -3], /* it may start from a carrier, as sixteen B-25Bs did from USS Hornet on 18 April 1942: metres aft of midships and to starboard of the centre line where it stands (to port, so the wing clears the island). It cannot come back aboard */
     guns: [...pair('m2c', .17, -.1, -6.1), ...pair('m2c', .17, -.36, -6.1), ...pair('m2c', .74, -.17, -3.45), ...pair('m2c', .74, -.43, -3.45)], rear: [{ k: 'm2', n: 2, arc: 'turret, all round above' }],
     loads: [{ name: '6 x 500 lb bombs', items: [-.8, 0, .8].flatMap(z => [['us500', .25, z], ['us500', -.25, z]]) }, { name: '3 x 1,000 lb bombs', items: [['us1000', 0, -1.1], ['us1000', .28, .8], ['us1000', -.28, .8]] },
       { name: '12 x 100 lb bombs', items: [-1.25, -.75, -.25, .25, .75, 1.25].flatMap(z => [['us100', .2, z], ['us100', -.2, z]]) }, none, { name: '2,000 lb bomb', items: [['us2000', 0, 0]] }] },

@@ -194,6 +194,8 @@ const D = {
   'The ships': '舰炮', 'Your gunner': '你的机枪手', Flak: '高射炮', 'The other player': '对方玩家', 'The airfield': '机场', 'Your carrier': '你的航母', 'The enemy carrier': '敌方航母', Airfield: '机场',
   'Enter: back to your start': 'Enter：回到出发点', 'Let go nearer this time. Space: light a rocket motor': '这次投放得更近。空格：点燃一台火箭发动机', 'Enter: a new aircraft, near the other player': 'Enter：换一架新飞机，在对手附近', 'Paused': '已暂停', 'Click to fly on. Esc: menu': '点一下画面继续飞。Esc：菜单', 'Enter or Backspace: fly it again': 'Enter 或 Backspace：再飞一次', 'Enter: back in the air near here': 'Enter：在附近空中重生', 'Backspace: start again': 'Backspace：重新开始', 'Press Enter to fly again': '按 Enter 再飞一次',
   'Backspace: fly it again': 'Backspace：再飞一次', 'Esc: menu': 'Esc：菜单', 'Or fly on': '或者继续飞', 'M: close the chart': 'M：关闭海图',
+  'No wheels: it starts in the air': '没有起落架：只能空中出发', 'A jet needs more deck than a carrier has': '喷气机需要更长的甲板：不能从航母起飞', 'Too big for a carrier: airfield only': '太大，上不了航母：只能从机场起飞', 'No carrier of its navy here': '这里没有它所属海军的航母',
+  'Off the deck, as from USS Hornet in 1942. Full flap is set: hold Shift, keep the nose up': '从甲板起飞，就像 1942 年从大黄蜂号上那样。襟翼已全放：按住 Shift，保持机头向上',
   // ---------- the flying lesson
   'First time here?': '第一次来？', 'A flying lesson of two minutes shows the controls, one at a time. Nothing shoots back.': '两分钟的飞行教学，一次教一个操作。没有人向你开火。', 'Fly the lesson': '开始教学', 'No, thanks': '不用了', 'Fly the flying lesson': '重飞一次飞行教学', 'Esc: leave the lesson': 'Esc：退出教学', 'Good.': '很好。',
   'Move the mouse. The aircraft flies to the white circle by itself.': '移动鼠标。飞机会自己飞向白色圆圈。', 'Hold Ctrl to close the throttle. Then hold Shift to open it again.': '按住 Ctrl 收油门，再按住 Shift 把油门推回去。', 'Left click: fire the guns.': '鼠标左键：开火。',
