@@ -5,6 +5,8 @@
 // sentence pattern in RULES that fits, else the text as it came. A new English string that is in neither shows up in English.
 const KEY = 'flightlab.lang';
 export const lang = { now: 'en' }; try { if (localStorage.getItem(KEY) === 'zh') lang.now = 'zh'; } catch { /* storage off */ }
+// A link can ask for a language (?lang=zh from the Chinese pages of the site): it is taken as if chosen in the menu, and leaves the address, so that a later choice in the menu holds after a reload
+try { const q = typeof location !== 'undefined' && /[?&]lang=(zh|en)\b/.exec(location.search); if (q) { lang.now = q[1]; const u = new URL(location.href); u.searchParams.delete('lang'); history.replaceState(null, '', u); localStorage.setItem(KEY, q[1]); } } catch { /* storage off: the language still holds for this visit */ }
 
 const D = {
   // ---------- photo mode
@@ -196,6 +198,7 @@ const D = {
   'Backspace: fly it again': 'Backspace：再飞一次', 'Esc: menu': 'Esc：菜单', 'Or fly on': '或者继续飞', 'M: close the chart': 'M：关闭海图',
   'No wheels: it starts in the air': '没有起落架：只能空中出发', 'A jet needs more deck than a carrier has': '喷气机需要更长的甲板：不能从航母起飞', 'Too big for a carrier: airfield only': '太大，上不了航母：只能从机场起飞', 'No carrier of its navy here': '这里没有它所属海军的航母',
   'Off the deck, as from USS Hornet in 1942. Full flap is set: hold Shift, keep the nose up': '从甲板起飞，就像 1942 年从大黄蜂号上那样。襟翼已全放：按住 Shift，保持机头向上',
+  'How to play': '怎么玩', 'The aircraft': '飞机一览', 'Questions and answers': '常见问题',
   // ---------- the flying lesson
   'First time here?': '第一次来？', 'A flying lesson of two minutes shows the controls, one at a time. Nothing shoots back.': '两分钟的飞行教学，一次教一个操作。没有人向你开火。', 'Fly the lesson': '开始教学', 'No, thanks': '不用了', 'Fly the flying lesson': '重飞一次飞行教学', 'Esc: leave the lesson': 'Esc：退出教学', 'Good.': '很好。',
   'Move the mouse. The aircraft flies to the white circle by itself.': '移动鼠标。飞机会自己飞向白色圆圈。', 'Hold Ctrl to close the throttle. Then hold Shift to open it again.': '按住 Ctrl 收油门，再按住 Shift 把油门推回去。', 'Left click: fire the guns.': '鼠标左键：开火。',
@@ -362,7 +365,7 @@ const C = typeof CanvasRenderingContext2D === 'undefined' ? null : CanvasRenderi
 function canvas(on) { if (!C) return; if (!on) { Object.assign(C, raw); return; }
   C.fillText = function (t, ...a) { return raw.fillText.call(this, tr(String(t)), ...a); }; C.strokeText = function (t, ...a) { return raw.strokeText.call(this, tr(String(t)), ...a); }; C.measureText = function (t) { return raw.measureText.call(this, tr(String(t))); }; }
 function apply() {
-  if (typeof document === 'undefined') return; const zh = lang.now === 'zh'; document.documentElement.lang = zh ? 'zh-CN' : 'en'; canvas(zh); watch?.disconnect();
+  if (typeof document === 'undefined') return; const zh = lang.now === 'zh'; document.documentElement.lang = zh ? 'zh-CN' : 'en'; for (const a of document.querySelectorAll('a[data-zh]')) a.href = zh ? a.dataset.zh : a.dataset.en; /* the site's pages for reading, in the same language */ canvas(zh); watch?.disconnect();
   if (zh) { walk(document.body); watch?.observe(document.body, { subtree: true, childList: true, characterData: true }); return; }
   const it = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); for (let n; (n = it.nextNode());) { const r = seen.get(n); if (r && n.nodeValue === r.out) n.nodeValue = r.src; }
   document.querySelectorAll('[placeholder][data-en]').forEach(el => el.setAttribute('placeholder', el.dataset.en));

@@ -6,7 +6,7 @@
 # It copies index.html, src/, assets/ (finished files only), CREDITS.md and the parts of three.js the game really loads (into
 # vendor/three, because a site does not serve a folder called node_modules), and points index.html at that copy.
 # Tests, tools, notes and work in progress are left out. Nothing is sent anywhere: this only writes the folder.
-import datetime, os, re, shutil, sys
+import os, re, shutil, subprocess, sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 OUT = os.path.join(ROOT, 'dist')
@@ -76,14 +76,16 @@ for rel in list(tree('src')) + list(tree('assets')) + ['CREDITS.md']:
 for rel in three_files() + ['LICENSE']:
     copy(os.path.join(THREE, rel), os.path.join(OUT, 'vendor', 'three', rel))
 with open(os.path.join(OUT, '_headers'), 'w', encoding='utf-8') as f:  # the credits open in the browser as text instead of being downloaded
-    f.write('/CREDITS.md\n  Content-Type: text/plain; charset=utf-8\n')
+    f.write('/CREDITS.md\n  Content-Type: text/plain; charset=utf-8\n/llms.txt\n  Content-Type: text/plain; charset=utf-8\n')
 # For search engines: the one page there is, and a real "not found" for every other address (without 404.html the site answers them all with the game's page)
 if page.count(SITE + '/') < 2:
     sys.exit(f'index.html does not name {SITE}/ as its address (canonical, og:url)')
 with open(os.path.join(OUT, 'robots.txt'), 'w', encoding='utf-8') as f:
     f.write(f'User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: {SITE}/sitemap.xml\n')
-with open(os.path.join(OUT, 'sitemap.xml'), 'w', encoding='utf-8') as f:
-    f.write(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>{SITE}/</loc><lastmod>{datetime.date.today().isoformat()}</lastmod></url></urlset>\n')
+# The pages for reading (how to play, the aircraft, questions and answers; English and Chinese), sitemap.xml and llms.txt: tools/site/pages.mjs, which reads the game's own data
+if not shutil.which('node'):
+    sys.exit('node is needed to write the pages of the site (tools/site/pages.mjs)')
+subprocess.run(['node', os.path.join(ROOT, 'tools', 'site', 'pages.mjs'), OUT, SITE], check=True, stderr=subprocess.DEVNULL)
 with open(os.path.join(OUT, '404.html'), 'w', encoding='utf-8') as f:
     f.write('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Not found: Pacific Flight Lab</title></head>'
             '<body style="margin:0;height:100vh;display:grid;place-items:center;background:#0b1a24;color:#eef3f2;font:16px/1.5 sans-serif;text-align:center"><p>There is nothing at this address.<br><a href="/" style="color:#ffd27a">Pacific Flight Lab</a></p></body></html>\n')

@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node test/perf.mjs && node test/mission.mjs && node test/net.mjs && node test/helm.mjs && node test/i18n.mjs && node test/missile.mjs && node test/ohka.mjs && node test/jets.mjs",
+    "test": "node test/perf.mjs && node test/mission.mjs && node test/net.mjs && node test/helm.mjs && node test/i18n.mjs && node test/missile.mjs && node test/ohka.mjs && node test/jets.mjs && node test/site.mjs",
     "test:canyon": "node test/gorge.mjs",
     "test:land": "node test/terra.mjs",
     "test:ai": "node test/ai.mjs",
