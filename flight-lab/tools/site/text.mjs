@@ -254,7 +254,50 @@ export const HOME_ZH = { kw: ['太平洋战争游戏', '二战空战游戏', '�
   ] };
 
 export const UI = {
-  en: { play: 'Play now', playFree: 'Play free in your browser', home: 'Pacific Flight Lab', other: '中文', foot: 'Pacific Flight Lab is free and open source. It has no connection with Gaijin Entertainment or War Thunder.', source: 'Source code', credits: 'Credits and licences', faq: 'Questions', crumbs: 'Aircraft', key: 'Key', does: 'What it does' },
-  zh: { play: '开始游戏', playFree: '在浏览器里免费玩', home: 'Pacific Flight Lab', other: 'English', foot: 'Pacific Flight Lab 免费、开源，与 Gaijin Entertainment 和战争雷霆没有任何关系。', source: '源代码', credits: '致谢与许可证', faq: '常见问题', crumbs: '飞机', key: '按键', does: '作用' },
+  en: { play: 'Play now', playFree: 'Play free in your browser', home: 'Pacific Flight Lab', other: '中文', foot: 'Pacific Flight Lab is free and open source. It has no connection with Gaijin Entertainment or War Thunder.', source: 'Source code', credits: 'Credits and licences', privacy: 'Privacy', faq: 'Questions', crumbs: 'Aircraft', key: 'Key', does: 'What it does' },
+  zh: { play: '开始游戏', playFree: '在浏览器里免费玩', home: 'Pacific Flight Lab', other: 'English', foot: 'Pacific Flight Lab 免费、开源，与 Gaijin Entertainment 和战争雷霆没有任何关系。', source: '源代码', credits: '致谢与许可证', privacy: '隐私政策', faq: '常见问题', crumbs: '飞机', key: '按键', does: '作用' },
 };
 export const SOURCE = GH;
+
+// The privacy page (/privacy/, /zh/privacy/): not one of PAGES, so it is not in the row of links at the top; every page's foot and the game's menu lead to it.
+// It says what the code does and no more: src/main.js, legend.js, i18n.js (what the browser keeps), functions/api/[[path]].js (the rooms), src/net.js (the servers
+// asked for an address), src/portal.js (what a portal is told). Change it when one of those changes, and the date with it.
+export const PRIVACY = { slug: 'privacy', changed: ['27 December 2026', '2026 年 12 月 27 日'],
+  en: { title: 'Privacy policy', desc: 'What Pacific Flight Lab keeps and sends: no accounts, no adverts and no tracking on its own site; settings stay in your browser; a two-player room holds a connection code for at most fifteen minutes.',
+    h1: 'Privacy policy', lead: 'Pacific Flight Lab asks for no account, no name and no e-mail address. Its own site shows no adverts and runs no tracking or analytics script. This page says, part by part, what the game keeps and what it sends.',
+    sections: [
+      { h: 'Who is responsible', p: ['Pacific Flight Lab is made and run by Romeo Liu, a private person. Questions about this page, or about anything the game holds, can be asked in public at <a href="' + GH + '/issues">the project\'s issue tracker on GitHub</a>. The game\'s code is open, so everything said here can be checked against it.'] },
+      { h: 'What stays in your browser', pre: ['The game keeps a few things in your browser\'s local storage, under names that begin with <code>flightlab.</code>, so that they are there on your next visit:'],
+        ul: ['your settings: mouse feel, graphics level, full screen, language, the rules you chose', 'the aircraft, load, map and weather you picked last', 'your progress in the pilots\' careers, and a flight you saved', 'whether you have seen the flying lesson', 'for five minutes, the name of a two-player room you are in (and, if you are its host, your key to it), so that a reload brings you back into it'] },
+      { p: ['None of this is sent anywhere. It is not a cookie and no other site can read it. Clearing the site\'s data in your browser removes all of it.'] },
+      { h: 'What the site\'s host sees', p: ['The site is served by Cloudflare (Cloudflare Pages). As with any website, Cloudflare receives your IP address and what your browser says about itself in order to deliver the pages and to protect the service, and handles them under <a href="https://www.cloudflare.com/privacypolicy/">its own privacy policy</a>. I keep no logs of my own and have no means of telling one visitor from another.'] },
+      { h: 'Two players over the internet', pre: ['This part applies only if you host or join a two-player game.'],
+        ul: ['<b>The room.</b> When you host, your browser leaves a connection code on the game\'s server under a room name of six letters; the player who joins leaves an answer. These codes are what browsers exchange to reach each other (WebRTC) and contain network addresses of your device, your public IP address among them. The room is deleted as soon as the two of you are connected. If that never happens it is no longer given out after fifteen minutes, and it is erased when the next room is opened.',
+          '<b>Your address.</b> To tell you whether a direct connection is likely, the server tells your page the IP address its request came from. It is not stored.',
+          '<b>Address servers.</b> To find its public address your browser asks public STUN servers run by Cloudflare, Google, Xiaomi and Bilibili (the last two because the others do not answer from mainland China). Each of them sees your IP address, and nothing about the game.',
+          '<b>The other player.</b> The game runs directly between the two browsers, so the other player\'s device learns your IP address and you learn theirs, as in any peer-to-peer game. Play with people you trust with that.',
+          '<b>The relay.</b> Where two networks will not connect directly, the game\'s data passes through a relay run by Cloudflare (Cloudflare Realtime TURN). It passes the data on and I store none of it.'] },
+      { p: ['What travels between the two players is the game itself: where the aircraft and ships are, what was fired and what was hit. There is no chat, and no name is asked for.'] },
+      { h: 'On a games portal', p: ['When you play the game on a games portal (itch.io, CrazyGames, Poki), the page around it, any adverts and any measuring are the portal\'s, under the portal\'s privacy policy. The game tells the portal\'s software only what it asks to be told: that loading is done, that play has started or stopped, and that a break for an advert may be taken. On CrazyGames it also reads the language and the sound setting the portal passes to it. It passes on nothing about you.'] },
+      { h: 'Children', p: ['The game asks nobody for personal information, whatever their age, and has no accounts, purchases or chat.'] },
+      { h: 'Your choices', p: ['You can play alone without the game sending anything beyond what loading a web page involves. You can remove what the game keeps by clearing the site\'s data in your browser. Since I hold nothing that identifies you, there is nothing for me to look up, correct or delete; if you believe otherwise, ask at the address above.'] },
+      { h: 'Changes', p: ['If the game starts to keep or send anything else, this page will say so first. Last changed: {CHANGED}.'] }] },
+  zh: { title: '隐私政策', desc: 'Pacific Flight Lab 保存和发送哪些数据：自己的网站上没有账号、没有广告、没有统计脚本；设置只存在你的浏览器里；双人房间的连接码最多保留十五分钟。',
+    h1: '隐私政策', lead: 'Pacific Flight Lab 不需要账号，不问姓名，也不要邮箱。游戏自己的网站上没有广告，也没有任何追踪或统计脚本。下面分项说明游戏保存什么、发送什么。',
+    sections: [
+      { h: '谁负责', p: ['Pacific Flight Lab 由 Romeo Liu 个人制作和运营。对本页内容或游戏保存的数据有疑问，可以在<a href="' + GH + '/issues">项目的 GitHub 问题页</a>公开提出。游戏代码是开源的，本页说的每一条都可以对照代码核实。'] },
+      { h: '留在你浏览器里的数据', pre: ['为了下次打开时还在，游戏会在浏览器的本地存储里保存几项内容，名称都以 <code>flightlab.</code> 开头：'],
+        ul: ['你的设置：鼠标手感、画质、全屏、语言、选定的规则', '上次选的飞机、挂载、地图和天气', '飞行员生涯的进度，以及你保存的那次飞行', '是否看过飞行教学', '你所在双人房间的名称（房主还有该房间的钥匙），保留五分钟，这样刷新页面后能自动回到房间'] },
+      { p: ['这些内容不会发送到任何地方。它们不是 Cookie，别的网站读不到。在浏览器里清除本站数据就会全部删除。'] },
+      { h: '网站托管方能看到什么', p: ['网站由 Cloudflare（Cloudflare Pages）托管。和访问任何网站一样，Cloudflare 为了把页面送到你这里并保护服务，会收到你的 IP 地址和浏览器的自我描述，并按<a href="https://www.cloudflare.com/privacypolicy/">它自己的隐私政策</a>处理。我自己不保留任何日志，也没有办法区分不同的访客。'] },
+      { h: '双人联机', pre: ['这一部分只在你创建或加入双人游戏时适用。'],
+        ul: ['<b>房间。</b>你创建房间时，浏览器会把一段连接码放到游戏服务器上，对应一个六个字母的房间名；加入的玩家留下一段应答码。这是浏览器之间互相连接所交换的信息（WebRTC），里面有你设备的网络地址，包括公网 IP 地址。两人一连上，房间就被删除。如果一直没连上，十五分钟后服务器不再提供这段连接码，并在下一个房间建立时把它清除。',
+          '<b>你的地址。</b>为了告诉你能不能直连，服务器会把请求来源的 IP 地址回传给你的页面，不做保存。',
+          '<b>地址服务器。</b>为了查到自己的公网地址，浏览器会询问 Cloudflare、Google、小米和哔哩哔哩运营的公共 STUN 服务器（后两家是因为前两家在中国大陆访问不到）。它们各自能看到你的 IP 地址，看不到任何游戏内容。',
+          '<b>另一位玩家。</b>游戏在两个浏览器之间直接运行，所以对方的设备会知道你的 IP 地址，你也会知道对方的，这和所有点对点联机游戏一样。请只和你信得过的人联机。',
+          '<b>中继。</b>两边网络无法直连时，游戏数据会经过 Cloudflare 的中继服务（Cloudflare Realtime TURN）转发。它只负责转发，我不保存其中任何内容。'] },
+      { p: ['两位玩家之间传输的只有游戏本身：飞机和军舰的位置、开了什么火、打中了什么。没有聊天功能，也不需要填名字。'] },
+      { h: '在游戏平台上玩', p: ['在游戏平台（itch.io、CrazyGames、Poki）上玩时，游戏外面的页面、广告和统计都属于平台，适用平台自己的隐私政策。游戏只把平台要求的几件事告诉平台的程序：加载完成、开始或停止游玩、可以插入一次广告。在 CrazyGames 上，游戏还会读取平台传来的语言和静音设置。游戏不会传出任何关于你的信息。'] },
+      { h: '儿童', p: ['无论年龄，游戏都不向任何人索取个人信息，也没有账号、内购和聊天。'] },
+      { h: '你的选择', p: ['单人游玩时，除了打开网页本身必需的请求，游戏不发送任何东西。清除浏览器里的本站数据，就能删掉游戏保存的全部内容。我手里没有任何能识别你的数据，所以也没有可供查询、更正或删除的记录；如果你认为不是这样，可以到上面的地址提出。'] },
+      { h: '变更', p: ['如果游戏以后要保存或发送别的数据，会先在本页写明。最后修改：{CHANGED}。'] }] } };

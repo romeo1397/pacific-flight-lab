@@ -4,6 +4,7 @@
 import { Vector3 } from 'three';
 import { Arena, D } from './arena.mjs';
 import { AIRCRAFT } from '../src/aircraft.js';
+import { spread } from '../src/sortie.js';
 import { Aircraft } from '../src/fm.js';
 import { gunLead, muzzle, bombFall, BULLET_DRAG, GRAV } from '../src/ballistics.js';
 import { MOUNTS, inArc, intoArc, flexLead } from '../src/gunner.js';
@@ -11,7 +12,8 @@ import { SEE, HANDLE } from '../src/helm.js';
 
 const LEVELS = ['rookie', 'regular', 'veteran', 'ace'];
 let bad = 0; const check = (n, ok, s = '') => { if (!ok) bad++; console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${n.padEnd(46)} ${s}`); };
-const flew = u => u.why && !u.why.startsWith('shot') && !u.why.startsWith('burnt'); // he did it to himself
+const flew = u => u.why && !u.why.startsWith('shot') && !u.why.startsWith('burnt') && !u.why.startsWith('collided'); // he did it to himself
+const met = u => !!u.why?.startsWith('collided'); // he flew into the other one, or the other one into him (src/collide.js)
 
 // ---------- two fighters. tail: A starts 600 to 800 m behind B; otherwise they meet from 2.4 to 3.6 km, any way round
 function duel(idA, lvA, idB, lvB, seed, tail = false, sec = 240) {
@@ -21,10 +23,10 @@ function duel(idA, lvA, idB, lvB, seed, tail = false, sec = 240) {
   w.run(sec, () => A.dead || B.dead); return { A, B, t: w.t };
 }
 function duels(idA, lvA, idB, lvB, N = 12, tail = false) {
-  const o = { a: 0, b: 0, none: 0, self: 0, why: {}, t: 0, rounds: [0, 0], hits: [0, 0] };
+  const o = { a: 0, b: 0, none: 0, self: 0, met: 0, why: {}, t: 0, rounds: [0, 0], hits: [0, 0] };
   for (let s = 1; s <= N; s++) { const r = duel(idA, lvA, idB, lvB, s, tail); if (r.A.dead && !r.B.dead) o.b++; else if (r.B.dead && !r.A.dead) o.a++; else o.none++;
-    [r.A, r.B].forEach((u, i) => { if (flew(u)) { o.self++; o.why[u.why] = (o.why[u.why] ?? 0) + 1; } o.rounds[i] += u.shots; o.hits[i] += u.hits; }); o.t += r.t / N; }
-  o.text = `${o.a} : ${o.b}, no result ${o.none}, ${o.t.toFixed(0)} s, hits ${(o.hits[0] / Math.max(o.rounds[0], 1) * 100).toFixed(1)}% : ${(o.hits[1] / Math.max(o.rounds[1], 1) * 100).toFixed(1)}%${o.self ? ' ' + JSON.stringify(o.why) : ''}`; return o;
+    [r.A, r.B].forEach((u, i) => { if (flew(u)) { o.self++; o.why[u.why] = (o.why[u.why] ?? 0) + 1; } if (met(u)) { o.met++; o.why[u.why] = (o.why[u.why] ?? 0) + 1; } o.rounds[i] += u.shots; o.hits[i] += u.hits; }); o.t += r.t / N; }
+  o.text = `${o.a} : ${o.b}, no result ${o.none}, ${o.t.toFixed(0)} s, hits ${(o.hits[0] / Math.max(o.rounds[0], 1) * 100).toFixed(1)}% : ${(o.hits[1] / Math.max(o.rounds[1], 1) * 100).toFixed(1)}%${o.self || o.met ? ' ' + JSON.stringify(o.why) : ''}`; return o;
 }
 
 // ---------- one bomber and one carrier on a steady circle
@@ -74,8 +76,9 @@ console.log('fighters');
   o = run('f4f3', 'regular', 'a6m2', 'regular', 12, true); check('Wildcat behind a Zero loses the turning fight', o.b >= 7, o.text);
   o = run('a6m2', 'rookie', 'f4f3', 'ace', 12, true); check('rookie behind an ace throws it away', o.b >= 7, o.text);
   o = run('a6m2', 'ace', 'f4f3', 'ace'); check('aces: a fight, not a walk-over', o.a + o.b >= 8, o.text);
-  const self = all.reduce((n, x) => n + x.self, 0), broke = all.reduce((n, x) => n + Object.entries(x.why).filter(([k]) => /Broke/.test(k)).reduce((m, [, v]) => m + v, 0), 0), fights = all.length * 12;
-  check('nobody breaks his own aircraft', broke === 0, `${broke} in ${fights} fights`); check('hardly anybody flies into the sea', self <= 3, `${self} in ${fights} fights`); }
+  const self = all.reduce((n, x) => n + x.self, 0), broke = all.reduce((n, x) => n + Object.entries(x.why).filter(([k]) => /^Broke/.test(k)).reduce((m, [, v]) => m + v, 0), 0), fights = all.length * 12;
+  check('nobody breaks his own aircraft', broke === 0, `${broke} in ${fights} fights`); check('hardly anybody flies into the sea', self <= 3, `${self} in ${fights} fights`);
+  const crashes = all.reduce((n, x) => n + x.met, 0) / 2; check('and hardly ever into each other', crashes <= 2, `${crashes} collisions in ${fights} fights`); }
 
 // ---------- bombers: the scores go up with the skill, and they come out of the dive
 console.log('bombers');
@@ -117,9 +120,9 @@ console.log('gunners');
 
 // ---------- flying together: formation, covering, patrolling, going home
 console.log('together');
-{ const slotOf = (w, l) => { const s = w.ai.slot, T = new Vector3(l.ac.vel.x, 0, l.ac.vel.z).normalize(), P = l.ac.pos.clone().addScaledVector(T, -s.z); P.x -= T.z * s.x; P.z += T.x * s.x; P.y += s.y; return P.distanceTo(w.ac.pos); }, vic = (w, l, i) => { w.ai.lead = l; w.ai.slot.set((i % 2 ? 1 : -1) * 45 * Math.ceil(i / 2), -6 * Math.ceil(i / 2), 40 * Math.ceil(i / 2)); };
+{ const slotOf = (w, l) => { const s = w.ai.slot, T = new Vector3(l.ac.vel.x, 0, l.ac.vel.z).normalize(), P = l.ac.pos.clone().addScaledVector(T, -s.z); P.x -= T.z * s.x; P.z += T.x * s.x; P.y += s.y; return P.distanceTo(w.ac.pos); }, vic = (w, l, i) => { w.ai.lead = l; w.ai.slot.set((i % 2 ? 1 : -1) * 45 * Math.ceil(i / 2), -6 * Math.ceil(i / 2), 40 * Math.ceil(i / 2)).multiplyScalar(spread(w.ac.spec.span)); };
   let worst = 0, sum = 0, n = 0, lost = 0; for (const id of Object.keys(AIRCRAFT).filter(id => AIRCRAFT[id].power)) { /* types the AI flies: those with an engine */ const A = new Arena({ seed: 3 }), L = A.add(id, 'regular', [0, 1500, 0], 0, AIRCRAFT[id].vmax * .7, 0); L.ai.passive = L.ai.leading = true; // the leader circles, the others start in a heap 600 m behind
-    const W = [1, 2, 3].map(i => { const w = A.add(id, 'regular', [60 * i, 1500 - 20 * i, 500 + 80 * i], 0, AIRCRAFT[id].vmax * .7, 0); vic(w, L, i); w.ai.wait = true; return w; }); A.run(150, () => { if (A.t > (AIRCRAFT[id].engines?.length > 2 ? 90 : 60)) /* a four-engined bomber needs 80 s to close the 600 m */ for (const w of W) { const e = slotOf(w, L); worst = Math.max(worst, e); sum += e; n++; } return false; }); lost += W.filter(w => w.dead).length + !!L.dead; }
+    const W = [1, 2, 3].map(i => { const w = A.add(id, 'regular', [60 * i, 1500 - 20 * i, 500 + 80 * i], 0, AIRCRAFT[id].vmax * .7, 0); vic(w, L, i); w.ai.wait = true; return w; }); A.run(150, () => { if (A.t > (AIRCRAFT[id].engines?.length > 2 ? 90 : 60)) /* a four-engined bomber needs 80 s to close the 600 m */ for (const w of W) { const e = slotOf(w, L) / spread(w.ac.spec.span); /* a formation of large aircraft is that much wider (sortie.js), and so is what counts as being out of place */ worst = Math.max(worst, e); sum += e; n++; } return false; }); lost += W.filter(w => w.dead).length + !!L.dead; }
   check('wingmen keep station on a circling leader', worst < 110 && sum / n < 45 && !lost, `on average ${(sum / n).toFixed(0)} m out of the slot, at worst ${worst.toFixed(0)} m`);
   { const A = new Arena({ seed: 9 }), ship = A.ship('Japan', [0, -12000], 90, 25), L = A.add('sbd3', 'veteran', [0, 3300, 0], 0, 300, 0), W = [1, 2].map(i => { const w = A.add('sbd3', 'regular', [50 * i, 3290, 60 * i], 0, 300, 0); vic(w, L, i); return w; }); L.ai.leading = true; let together = 0, k = 0;
     A.run(300, () => { if (L.ai.phase === 'in' && A.t > 30) { together += W.filter(w => !w.ai.free && w.ac.pos.distanceTo(L.ac.pos) < 250).length; k += 2; } return [L, ...W].every(u => u.dead || !u.stores.length) && A.bombs.length === 0 && W.every(w => w.dead || w.ai.rejoin); });

@@ -137,7 +137,7 @@ def paint(T):
         for n, (s, z) in enumerate(((c1 + .5*size, .15), (L*.62, -.12), (L*.78, .12), (c0 - .2, -.18))): word(i, words[n % 4], s, at(s, z*size), .055*size, stn, fl); stn.line(i, side([(s - .16*size, (z - .07)*size), (s + .14*size, (z - .07)*size)]), .006*size, 200)
     for i in ('WT', 'WB'):
         for n, x in enumerate(np.linspace(float(g.Wf(3)) + .9*size, g.half*.88, 4)): word(i, words[(n + 1) % 2 if i == 'WT' else 2 + n % 2], x, float(g.TE(x)) - .34*size, .05*size, red if i == 'WT' else stn, False)
-        x0 = float(g.Wf(3)) + .75*size if not D.get('swing') else 2.4; red.line('WT', [(x0, float(g.LE(x0)) + .22*size), (x0, float(g.TE(x0)) - .5*size)], max(.012, 1.4*px)) if i == 'WT' and not UK and not D.get('swing') else None
+        x0 = float(g.Wf(3)) + .75*size if not D.get('swing') else 2.4; red.line('WT', [(x0, float(g.LE(x0)) + .22*size), (x0, float(g.TE(x0)) - .5*size)], max(.012, 1.4*px)) if i == 'WT' and not UK and not D.get('swing') and not D.get('nowalk') else None
     if D.get('propline'): [red.line(i, ring(D['propline']), max(.05, 2*px)) for i in ('FR', 'FL')]
     if ID == 'mig21' or JET: [red.line(i, [(s, -g.arc_x(s, float(g.wc(s)) + .07)) for s in np.linspace(c0 + .1, c1 - .1, 30)], .012) for i in ('FR', 'FL')]
     if 'NB' in g.ISL: red.line('NB', [(.35, -.5), (.35, .5), (.75, 0), (.35, -.5)], .03); red.line('NB', [(9.6, b) for b in np.linspace(-1.9, 1.9, 9)], .02)

@@ -10,10 +10,12 @@
 //   POST   /api/room/ID      { answer }                    ... and leaves his
 //   GET    /api/room/ID      with X-Room-Key: { answer }   the host asks whether an answer has come (null until then)
 //   DELETE /api/room/ID      with X-Room-Key               the host closes the room
+//   PUT    /api/room/ID      with X-Room-Key: { offer }    the host opens his room again under the same name, with a new code (the link was lost: the
+//                                                         other player's page asks for it by itself). A room that has run out is made anew with his key
 //
 // It needs one D1 database bound as DB (wrangler.toml). TURN_KEY_ID and TURN_KEY_TOKEN, if both are set, add Cloudflare's relay for the
 // pairs of routers that will not let two machines talk directly; without them only direct connections are made.
-const KEEP = 900, CODE = /^[A-Za-z0-9_-]{1,12000}$/, ID = /^[A-HJ-NP-Z2-9]{6}$/, LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no I, O, 0 or 1: they are read wrongly
+const KEEP = 900, CODE = /^[A-Za-z0-9_-]{1,12000}$/, ID = /^[A-HJ-NP-Z2-9]{6}$/, KEY = /^[A-HJ-NP-Z2-9]{24}$/, LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no I, O, 0 or 1: they are read wrongly
 // The servers a browser asks for its public address. Google's does not answer from mainland China; Xiaomi's and Bilibili's do, and Cloudflare's serves the rest of the world.
 const STUN = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.miwifi.com:3478', 'stun:stun.chat.bilibili.com:3478'] }];
 const TABLE = 'CREATE TABLE IF NOT EXISTS rooms (id TEXT PRIMARY KEY, key TEXT NOT NULL, offer TEXT NOT NULL, answer TEXT, t INTEGER NOT NULL)';
@@ -33,7 +35,11 @@ async function ice(env) {
   catch { return none; }
 }
 
-export async function onRequest({ request, env, params }) {
+// The game is also played on games portals, from their own sites: only their pages may ask from another site, since /api/net hands out the relay's keys, and the relay is paid for by use.
+const FRIENDS = /^https:\/\/([a-z0-9-]+\.)*(crazygames\.com|itch\.zone|itch\.io|poki\.com|poki-gdn\.com|poki\.io)$/i;
+const cors = request => { const o = request.headers.get('Origin') ?? ''; return FRIENDS.test(o) ? { 'Access-Control-Allow-Origin': o, Vary: 'Origin', 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Room-Key', 'Access-Control-Max-Age': '86400' } : {}; };
+export async function onRequest(ctx) { const h = cors(ctx.request); if (ctx.request.method === 'OPTIONS') return new Response(null, { status: 204, headers: h }); const r = await answer(ctx); for (const k in h) r.headers.set(k, h[k]); return r; }
+async function answer({ request, env, params }) {
   const path = [].concat(params.path ?? []), what = path[0], id = String(path[1] ?? '').toUpperCase(), m = request.method, db = env.DB;
   if (what === 'net' && path.length === 1 && m === 'GET') return say({ rooms: !!db, you: request.headers.get('CF-Connecting-IP') ?? '', ...await ice(env) }); /* you: the address the page came from. The page uses it only when it is an IPv6 address (net.js, Lobby) */
   if (what !== 'room' || path.length > 2 || !db) return say({ error: 'not found' }, 404);
@@ -45,6 +51,9 @@ export async function onRequest({ request, env, params }) {
       for (let i = 0; i < 5; i++) { const id = random(6), key = random(24), r = await db.prepare('INSERT OR IGNORE INTO rooms (id, key, offer, t) VALUES (?, ?, ?, ?)').bind(id, key, o.offer, now).run(); if (r.meta.changes) return say({ id, key }); }
       return say({ error: 'busy' }, 503); }
     if (!ID.test(id)) return say({ error: 'no such room' }, 404);
+    if (m === 'PUT') { const key = request.headers.get('X-Room-Key') ?? '', o = await body(request); if (!KEY.test(key) || !o || !CODE.test(o.offer ?? '')) return say({ error: 'bad request' }, 400);
+      await db.prepare(TABLE).run(); const old = await db.prepare('SELECT key, t FROM rooms WHERE id = ?').bind(id).first(); if (old && old.t >= now - KEEP && old.key !== key) return say({ error: 'not yours' }, 403);
+      await db.prepare('INSERT OR REPLACE INTO rooms (id, key, offer, answer, t) VALUES (?, ?, ?, NULL, ?)').bind(id, key, o.offer, now).run(); return say({ ok: true }); }
     const row = await db.prepare('SELECT key, offer, answer, t FROM rooms WHERE id = ?').bind(id).first(); if (!row || row.t < now - KEEP) return say({ error: 'no such room' }, 404);
     const key = request.headers.get('X-Room-Key'), mine = !!key && key === row.key;
     if (m === 'GET') return mine ? say({ answer: row.answer ?? null }) : row.answer ? say({ error: 'taken' }, 409) : say({ offer: row.offer });

@@ -11,12 +11,13 @@ import { muzzle, hurtOf, bombFall, BULLET_DRAG, BULLET_LIFE, GRAV, BOMB_DRAG } f
 import { reachOf } from '../src/airframe.js';
 import { Gunner } from '../src/gunner.js';
 import { steer, lookout } from '../src/helm.js';
+import { touch, blow, crush, SLOW } from '../src/collide.js';
 export const D = 180 / Math.PI, KN = .5144;
 export const rng = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const X = new Vector3(), Y = new Vector3(), Z = new Vector3();
 
 export class Arena {
-  constructor({ ground = () => 0, top = 0, seed = 1, limited = false, gunners = true, evade = false } = {}) { this.gunners = gunners; this.evade = evade; // evade: the ships dodge (helm.js)
+  constructor({ ground = () => 0, top = 0, seed = 1, limited = false, gunners = true, evade = false, solid = true } = {}) { this.gunners = gunners; this.evade = evade; this.solid = solid; this.bumps = []; /* solid: aircraft that touch collide, as in the game (collide.js). bumps: every time it happened */ // evade: the ships dodge (helm.js)
     this.rnd = rng(seed); this.ground = ground; this.units = []; this.fleet = []; this.bullets = []; this.bombs = []; this.torps = []; this.t = 0; this.limited = limited; this.log = [];
     this.W = { units: this.units, fleet: this.fleet, top, high: (x, z, skip) => { let h = ground(x, z); for (const s of this.fleet) if (s !== skip && !s.gone && (x - s.pos.x) ** 2 + (z - s.pos.z) ** 2 < (s.info.L * .5 + 40) ** 2) h = Math.max(h, 55); return h; }, say: (u, what, s) => this.log.push([+this.t.toFixed(1), u.ac.spec.id, what, s.info.name]) };
   }
@@ -48,6 +49,10 @@ export class Arena {
       if (ai.fire) a.spec.guns.forEach((g, i) => { u.t[i] -= dt; if (u.t[i] > 0) return; u.t[i] = 1 / g.rps; if (this.limited && u.ammo[i]-- <= 0) { u.ammo[i] = 0; return; } const b = { p: new Vector3(), v: new Vector3(), life: BULLET_LIFE, dmg: g.dmg, by: u }; muzzle(a, g, b.p, b.v, .0035, this.rnd); this.bullets.push(b); u.shots++; });
       if (this.gunners && u.gunner.any) u.gunner.step(dt, this.units, (p, v, dmg) => this.bullets.push({ p: p.clone(), v: v.clone(), life: BULLET_LIFE, dmg, by: u, rear: true }), this.limited);
       if (ai.drop && u.stores.length) { const s = u.stores.shift(), w = STORES[s.k]; let kg = 0; for (const q of u.stores) kg += STORES[q.k].kg; a.setLoad(kg, 0); (w.type === 'torp' ? this.torps : this.bombs).push({ k: s.k, w, p: a.pos.clone(), v: a.vel.clone(), by: u, ship: ai.ship, alt: a.pos.y, t0: this.t }); } }
+    if (this.solid) for (let i = 0; i < this.units.length; i++) { const a = this.units[i]; if (a.dead) continue; for (let j = i + 1; j < this.units.length; j++) { const b = this.units[j]; if (b.dead || a.ac.onGround && b.ac.onGround || a.bump?.u === b && this.t - a.bump.t < 1) continue;
+      const hit = touch(a.body ??= { boxes: a.hurt.boxes, pos: a.ac.pos, quat: a.ac.quat, vel: a.ac.vel }, b.body ??= { boxes: b.hurt.boxes, pos: b.ac.pos, quat: b.ac.quat, vel: b.ac.vel }, dt); if (!hit || hit.v < SLOW) continue;
+      a.bump = { u: b, t: this.t }; b.bump = { u: a, t: this.t }; this.bumps.push({ t: this.t, a, b, v: hit.v, pa: hit.a, pb: hit.b }); crush(a.hurt, hit.a, blow(hit.v, a.ac.mass, b.ac.mass)); crush(b.hurt, hit.b, blow(hit.v, b.ac.mass, a.ac.mass));
+      for (const u of [a, b]) { if (!u.hurt.dead && u.hurt.parts.engine <= 0) { u.hurt.dead = 'Engine destroyed'; u.hurt.lost = 'engine'; } if (u.hurt.dead) this.kill(u, 'collided: ' + u.hurt.dead); } if (a.dead) break; } }
     for (let i = this.bullets.length; i--;) { const b = this.bullets[i]; b.life -= dt; b.v.y -= GRAV * dt; b.v.multiplyScalar(1 - BULLET_DRAG * dt); X.copy(b.p); b.p.addScaledVector(b.v, dt); let gone = b.life <= 0 || b.p.y < this.ground(b.p.x, b.p.z);
       if (!gone) for (const u of this.units) { if (u === b.by || u.dead || u.ac.spec.nation === b.by.ac.spec.nation) continue; Y.copy(b.p).sub(X); Z.copy(u.ac.pos).sub(X); const t = clamp(Z.dot(Y) / Y.lengthSq(), 0, 1); if (Z.addScaledVector(Y, -t).lengthSq() < (u.reach2 ??= reachOf(u.ac.spec.id) ** 2) && this.shot(u, b, X, b.p, dt)) { gone = true; break; } }
       if (gone) this.bullets.splice(i, 1); }

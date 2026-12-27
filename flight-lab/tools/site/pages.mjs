@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PAGES, AIRCRAFT_TEXT as AT, HOME_ZH, UI, SOURCE } from './text.mjs';
+import { PAGES, AIRCRAFT_TEXT as AT, HOME_ZH, UI, SOURCE, PRIVACY } from './text.mjs';
 import { PLANES } from './planes.mjs';
 
 const [OUT, SITE] = process.argv.slice(2);
@@ -68,18 +68,21 @@ ${lds.map(d => `<script type="application/ld+json">${JSON.stringify(d).replace(/
 <main><p class="crumbs">${trail.map(([name, to]) => to ? `<a href="${to}">${esc(name)}</a>` : `<span>${esc(name)}</span>`).join(' › ')}</p><h1>${h1}</h1><p class="lead">${lead}</p>
 ${body}
 <p class="cta"><a class="go big" href="${PLAY[lang]}">${U.playFree}</a></p></main>
-<footer><p>${U.foot}</p><p><a href="${SOURCE}">${U.source}</a> · <a href="/CREDITS.md">${U.credits}</a>${both ? ` · <a href="${PRE[other]}${p}" hreflang="${HREFLANG[other]}">${U.other}</a>` : ''}</p></footer></body></html>\n`;
+<footer><p>${U.foot}</p><p><a href="${SOURCE}">${U.source}</a> · <a href="/CREDITS.md">${U.credits}</a> · <a href="${PRE[lang]}/privacy/">${U.privacy}</a>${both ? ` · <a href="${PRE[other]}${p}" hreflang="${HREFLANG[other]}">${U.other}</a>` : ''}</p></footer></body></html>\n`;
   out.push({ file: path.join(PRE[lang], p, 'index.html'), html, lang, p, both }); made.add(PRE[lang] + p);
 }
 const faqLd = faq => ({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: bare(a) } })) });
 const planeList = (lang, kind) => `<ul class="planes">${planes.filter(a => a.kind === kind).map(a => `<li><a href="${PRE[lang]}/aircraft/${a.slug}/">${esc(nameOf(lang, a.s))}</a> <span>${esc(say(lang, a.s.note))}</span></li>`).join('')}</ul>`;
 function sections(lang, list, faq) { const U = UI[lang];
-  const sec = s => `<h2>${s.h}</h2>` + (s.keys ? `<table class="keys"><thead><tr><th>${U.key}</th><th>${U.does}</th></tr></thead><tbody>${keys.map(([k, v]) => `<tr><td><kbd>${esc(say(lang, k))}</kbd></td><td>${esc(say(lang, v))}</td></tr>`).join('')}</tbody></table>` : '')
+  const sec = s => (s.h ? `<h2>${s.h}</h2>` : '') + (s.pre ?? []).map(x => `<p>${x}</p>`).join('') /* pre: said before the list; a part without h goes on under the last heading */ + (s.keys ? `<table class="keys"><thead><tr><th>${U.key}</th><th>${U.does}</th></tr></thead><tbody>${keys.map(([k, v]) => `<tr><td><kbd>${esc(say(lang, k))}</kbd></td><td>${esc(say(lang, v))}</td></tr>`).join('')}</tbody></table>` : '')
     + (s.ol ? `<ol>${s.ol.map(x => `<li>${x}</li>`).join('')}</ol>` : '') + (s.ul ? `<ul>${s.ul.map(x => `<li>${x}</li>`).join('')}</ul>` : '') + (s.p ?? []).map(x => `<p>${x}</p>`).join('') + (s.planes ? planeList(lang, s.planes) : '');
   return fill(lang, list.map(sec).join('\n') + (faq?.length ? `\n<h2>${U.faq}</h2><dl class="faq">${faq.map(([q, a]) => `<dt>${q}</dt><dd>${a}</dd>`).join('')}</dl>` : '')); }
 
 // ---------- the pages of text.mjs
 for (const P of PAGES) for (const lang of LANGS) { const t = P[lang]; page({ lang, p: `/${P.slug}/`, title: t.title, desc: t.desc, h1: t.h1, lead: fill(lang, t.lead), body: sections(lang, t.sections, t.faq), ld: t.faq?.length ? [faqLd(t.faq.map(([q, a]) => [q, fill(lang, a)]))] : [] }); }
+
+// ---------- the privacy page: reached from the foot of every page and from the game's menu, not from the row of links at the top
+for (const lang of LANGS) { const t = PRIVACY[lang], when = s => s.replaceAll('{CHANGED}', PRIVACY.changed[lang === 'zh' ? 1 : 0]); page({ lang, p: `/${PRIVACY.slug}/`, title: t.title, desc: t.desc, h1: t.h1, lead: t.lead, body: when(sections(lang, t.sections)) }); }
 
 // ---------- the aircraft: the list, and a page each
 for (const lang of LANGS) { const T = AT[lang];

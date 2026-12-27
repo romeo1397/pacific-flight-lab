@@ -77,7 +77,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.say({'error': 'not found'}, 404)
         now = time.time()
         o = {}
-        if method == 'POST':
+        if method in ('POST', 'PUT'):
             try:
                 size = int(self.headers.get('Content-Length', '0'))
                 if not 0 < size <= 16384:
@@ -100,6 +100,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             ROOMS[name] = {'key': key, 'offer': o['offer'], 'answer': None, 't': now}
             return self.say({'id': name, 'key': key})
         name = parts[1].upper()
+        if method == 'PUT':  # the host opens his room again under the same name, with a new code
+            key = self.headers.get('X-Room-Key') or ''
+            if not re.fullmatch('[A-HJ-NP-Z2-9]{24}', key) or not re.fullmatch('[A-HJ-NP-Z2-9]{6}', name) or not good(o.get('offer')):
+                return self.say({'error': 'bad request'}, 400)
+            old = ROOMS.get(name)
+            if old and now - old['t'] <= KEEP and old['key'] != key:
+                return self.say({'error': 'not yours'}, 403)
+            ROOMS[name] = {'key': key, 'offer': o['offer'], 'answer': None, 't': now}
+            return self.say({'ok': True})
         room = ROOMS.get(name)
         if not room or now - room['t'] > KEEP:
             return self.say({'error': 'no such room'}, 404)
@@ -125,6 +134,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_DELETE(self):
         if ROOMS_ON and self.path.startswith('/api/'):
             return self.api('DELETE')
+        return self.say({'error': 'not found'}, 404)
+
+    def do_PUT(self):
+        if ROOMS_ON and self.path.startswith('/api/'):
+            return self.api('PUT')
         return self.say({'error': 'not found'}, 404)
 
     def do_GET(self):

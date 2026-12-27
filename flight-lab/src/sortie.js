@@ -19,7 +19,10 @@ const NAME = { fighter: 'fighters', dive: 'dive bombers', torp: 'torpedo bombers
 export const SIZE = { full: [3, 3, 2, 3, 2, 3, 3, 2], small: [1, 2, 1, 2, 0, 2, 0, 1] };
 // a vic: number 2 on the leader's right, number 3 on his left, number 4 outside number 2. Metres right, up, behind
 // The player's own flight is either side of him and ahead, where he can see it
-const slot = (i, out, own) => { const k = Math.ceil(i / 2), side = i % 2 ? 1 : -1; return own ? out.set(side * 36 * k, 9, -60 - 20 * (k - 1)) : out.set(side * 45 * k, -6 * k, 40 * k); };
+// Aircraft are solid (collide.js), so a formation of large ones is as much wider as their wings are longer: these figures are for a span of up to 24 m (spread).
+// At 45 m four-engined bombers flew wing tip to wing tip, and touched whenever one was a little out of its place
+export const spread = span => Math.max(1, span / 24);
+const slot = (i, out, own, span = 0) => { const k = Math.ceil(i / 2), side = i % 2 ? 1 : -1; return (own ? out.set(side * 36 * k, 9, -60 - 20 * (k - 1)) : out.set(side * 45 * k, -6 * k, 40 * k)).multiplyScalar(spread(span)); };
 // the highest ground under the straight line between two points, looked at every 150 m
 const landOn = (x0, z0, x1, z1) => { const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 150)); let h = 0; for (let i = 0; i <= n; i++) h = Math.max(h, ground(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n)); return h; };
 // Torpedo aircraft come in low, so they begin where the way to the ship is over water: on the bearing asked for when that is clear, otherwise on the nearest
@@ -45,7 +48,7 @@ export class Sorties {
   launch(f, at, head, kmh, wide = 1) {
     f.wave++; f.next = null; const h = head * RAD, fx = Math.sin(h), fz = -Math.cos(h), S = new Vector3();
     const own = f.player || f.guest != null; /* a flight whose leader is a player: every aircraft made here is a wingman */
-    for (let n = 0; n < f.n; n++) { const i = own ? n + 1 : n, u = this.g.make(f.id), a = u.ac; if (i) slot(i, S, own).multiplyScalar(wide); else S.set(0, 0, 0);
+    for (let n = 0; n < f.n; n++) { const i = own ? n + 1 : n, u = this.g.make(f.id), a = u.ac; if (i) slot(i, S, own, a.spec.span).multiplyScalar(wide); else S.set(0, 0, 0);
       a.spawn(new Vector3(at.x + fz * -S.x - fx * S.z, Math.max(at.y + S.y, 60), at.z + fx * S.x - fz * S.z), head, kmh ?? Math.max(1.7 * stallSpeed(a) * 3.6, a.spec.vmax * .7)); a.ctl.throttle = .9; a.engine = 1; a.ctl.airbrake = false; a.ctl.flap = 0;
       this.g.pilot(u, f.level ?? this.g.level(f.nation)); u.flight = f; u.no = i + 1; f.units.push(u); }
     this.order(f); return f; }
@@ -57,7 +60,7 @@ export class Sorties {
     const wf = f.ward, ward = wf ? (wf.player ? me : wf.lead && alive(wf.lead) ? wf.lead : null) : null, fighter = f.kind === 'fighter'; let i = own ? 1 : 0;
     for (const u of live) { const p = u.ai; p.base = f.base && !f.base.gone ? f.base : this.g.home(f.nation); p.leading = false; p.wait = false;
       if (u === lead || !lead) { p.lead = null; p.leading = live.length > 1; if (f.job === 'escort' && ward) { p.lead = ward; p.slot.set(70, 320, 240); } if (!lead && f.player) { p.lead = null; } p.wait = f.hold; i = Math.max(i, 1); }
-      else { p.lead = lead; slot(i++, p.slot, own); p.dropWith = !!f.follow; }
+      else { p.lead = lead; slot(i++, p.slot, own, Math.max(u.ac.spec.span, lead.ac.spec.span)); p.dropWith = !!f.follow; }
       if (f.job === 'cap') { p.cap = p.ward = f.base && !f.base.gone ? f.base : null; p.leash = 8000; p.capAlt = 2800; }
       else if (f.job === 'escort') { p.ward = ward; p.leash = ward ? 3000 : 0; }
       else if (fighter) { p.ward = null; p.leash = p.lead ? 2800 : 0; } // a wingman fights what comes near his leader

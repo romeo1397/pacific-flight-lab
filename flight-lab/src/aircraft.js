@@ -4,7 +4,8 @@
 // feel: how eagerly the nose and the bank follow the mouse, and [from, to, share]: how the elevator gets heavy with speed (all EST).
 // fin: how much harder the tail holds the nose straight than on the 1942 types (1 when not given). The heavy late types need it: without it
 // their weight outgrows the yaw stiffness, which is the same for all, and the nose swings past the mouse and back. EST.
-import { GUNS } from './weapons.js';
+import { GUNS, STORES } from './weapons.js';
+import { portal } from './portal.js';
 const gun = (k, x, y, z) => ({ k, x, y, z, rps: GUNS[k].rps, mv: GUNS[k].mv, dmg: GUNS[k].dmg ?? { rifle: 1, heavy: 2.5, cannon: 5 }[GUNS[k].class] }), pair = (k, x, y, z) => [gun(k, x, y, z), gun(k, -x, y, z)];
 const rockets = (...at) => at.flatMap(([x, y]) => [['hvar', x, -.15, y], ['hvar', -x, -.15, y]]), /* 5 in rockets under the wings: [metres out, height of the rocket's middle], 11 cm under the wing's skin as measured on the model there. Fired a pair at a time from the inside outwards */ two = (k, x) => [[k, x, 0], [k, -x, 0]], none = { name: 'Guns only', items: [] };
 // a store: [type, x, z offset]. |x| > 1 hangs under the wing, otherwise under the belly
@@ -240,4 +241,8 @@ export const AIRCRAFT = {
       { name: '12 x 1,000 lb bombs', items: [0, 1, 2].flatMap(i => [-2.95, 3.65].flatMap(z => [.5, -.5].map(x => ['us1000', x, z, -1.0 + .55 * i]))) },
       { name: '40 x 500 lb bombs', items: [0, 1, 2, 3, 4].flatMap(i => [-3.85, 2.75, -2.05, 4.55].flatMap(z => [.45, -.45].map(x => ['us500', x, z, -1.1 + .4 * i]))) }, none, { name: 'Little Boy atomic bomb', items: [['littleboy', 0, -2.95, -.6]] }, { name: '10,000 lb Pumpkin bomb', items: [['pumpkin', 0, -2.95, -.5]] }, { name: '4 x 4,000 lb bombs', items: [-2.95, 3.65].flatMap(z => [['us4000', 0, z, -1.0], ['us4000', 0, z, -.05]]) }] },
 };
+// A copy made for a games portal can be packed without the Ohka or the atomic bomb (tools/portal/pack.py --without=atom,ohka; portal.js reads it from the page).
+// They are taken out here, before any other file has read the list: the menu, the loaders and the pages of the site never hear of them. On our own site nothing is left out.
+if (portal.without.has('ohka')) for (const id of Object.keys(AIRCRAFT)) if (AIRCRAFT[id].warhead) delete AIRCRAFT[id];
+if (portal.without.has('atom')) for (const s of Object.values(AIRCRAFT)) s.loads = s.loads.filter(l => !l.items.some(i => STORES[i[0]]?.type === 'nuke'));
 export const modelOf = id => AIRCRAFT[id]?.model ?? id; // the type whose model and collision boxes this one uses

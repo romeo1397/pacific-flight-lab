@@ -89,11 +89,7 @@ def details(T):
                 for v in SIDES:
                     for n in range(6): s = L0 + .55 + n*.215; k = r*(.80 + .16*min(1, n/3)); b.tube([B(s, x0 + v*k*.90, zc + .24*r), B(s + .10, x0 + v*(k + .05), zc + .22*r), B(s + .20, x0 + v*(k + .065), zc + .20*r)], [.036, .040, .034], 'exhaust', 7)
                     oplate(b, [B(L0 + .45, x0 + v*r*.84, zc + .42*r), B(L0 + 1.95, x0 + v*r*1.03, zc + .42*r), B(L0 + 2.0, x0 + v*r*1.10, zc + .36*r), B(L0 + .45, x0 + v*r*.93, zc + .36*r)], .012, 'burnt', [0, 0, 1])
-    if ID == 'f4u1d':
-        c = D['cowl']; pt = lambda s, a, k: (lambda th: B(s, (lambda xz: math.copysign(xz[0][0] + k*abs(math.cos(a)), math.cos(a)))(g.sec(c, np.array([th]))), g.sec(c, np.array([th]))[1][0] + k*math.sin(a)))(math.asin(math.sin(a))); [flaps(b, pt, c - .02, .20, 9, *r_, .05, lambda a: 'paint') for r_ in ((-.35, 1.30), (math.pi - 1.30, math.pi + .35))]
-        for v in SIDES: [b.tube([B(c - .05, v*(.40 + .08*n), -.66 + .055*n), B(c + .20, v*(.42 + .08*n), -.70 + .06*n)], [.04, .038], 'exhaust', 8) for n in range(3)]
-        b.tube([B(8.35, 0, -.22), B(8.9, 0, -.34), B(9.35, 0, -.42)], [.03, .024, .024], 'steel', 7); oplate(b, [B(2.2, -.04, float(g.T1(2.2))), B(2.2, .04, float(g.T1(2.2))), B(2.2, .02, float(g.T1(2.2)) + .02), B(2.2, -.02, float(g.T1(2.2)) + .02)], .02, 'black', [0, 1, 0])
-        [b.tube([B(s, v*(float(g.wc(s)) + .02), zs(s) + .012) for s in np.linspace(4.7, 5.5, 5)] + [B(6.3, v*.27, .70)], .011, 'steel', 5) for v in SIDES]      # the rails of the hood
+    if ID == 'f4u1d': T['HERO'].details(b, T)   # f4u.py
     if ID == 'b17f' or ID == 'b25c': # slots for the oil coolers in the leading edge
         for v in SIDES: [b.poly([W(x, f, d, v) + [0, .012, 0] for x, f, d in ((x0, .010, 1), (x0 + w, .010, 1), (x0 + w, .014, -1), (x0, .014, -1))], 'dark', d=[0, 1, 0]) for x0, w in (((4.7, .42), (5.3, .42)) if ID == 'b17f' else ((4.3, .5),))]
     # jets
@@ -117,7 +113,7 @@ def details(T):
             if not D.get('swing'): c = (W(half - .06*size, .30, 1, v) + W(half - .06*size, .30, -1, v))/2; b.ball(c, [.035*size, .10*size, .030*size], m, 10, 6)
             else: b.ball(B(8.9, v*(1.40 + .62), -.30), [.03, .12, .05], m, 10, 6)
             a0, a1 = D['ail'][:2]; T_ = float; [oplate(b, [W(x, h - .05, -1, v), W(x, h + .07, -1, v) - [0, 0, .0], W(x, h + .05, -1, v) - [0, 0, .045*size], W(x, h - .02, -1, v) - [0, 0, .05*size]], .02, 'under', [v, 0, 0]) for x in ([a0 + .15, (a0 + a1)/2, a1 - .15] if not D.get('swing') else []) for h in [T['frac']('ail', x)]]
-        if not JET: x = half*(.60 if NAC else .72); c = W(x, .002, 1, -1); c = c + [0, -.012, -.02]; b.lathe([(-.03, .10*size), (.018, .098*size), (.03, .085*size)], (0, 1, 0), c, 'steel', 16); b.lathe([(.022, .086*size), (.045, .05*size), (.05, 0)], (0, 1, 0), c, 'lamp', 16)
+        if not JET and ID != 'f4u1d': x = half*(.60 if NAC else .72); c = W(x, .002, 1, -1); c = c + [0, -.012, -.02]; b.lathe([(-.03, .10*size), (.018, .098*size), (.03, .085*size)], (0, 1, 0), c, 'steel', 16); b.lathe([(.022, .086*size), (.045, .05*size), (.05, 0)], (0, 1, 0), c, 'lamp', 16)
         if not JET: x = half*.82; c = (W(x, .03, 1, -1) + W(x, .03, -1, -1))/2; b.tube([c, c + [0, .32*size, -.01], c + [0, .62*size, -.01]], [.016*size, .012*size, .010*size], 'steel', 6)
         b.ball(B(float(g.FL(g.f1*.6 + g.f0*.4)) if D.get('twin') else g.L - .02, 0, float(g.Mf(g.L)) if not D.get('twin') else float(g.T(float(g.FL(g.f1*.6 + g.f0*.4))))), [.025, .04, .025], 'lamp', 8, 5) if not JET else None
     for h in D['mast'][:1]:

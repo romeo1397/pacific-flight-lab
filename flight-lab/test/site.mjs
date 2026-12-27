@@ -20,6 +20,8 @@ try {
   ok('llms.txt names every aircraft', Object.values(AIRCRAFT).every(s => llms.includes(s.name)) && llms.includes(SITE + '/guide/'));
   const page = fs.readFileSync(path.join(out, 'zh', 'guide', 'index.html'), 'utf8');
   ok('the Chinese pages are in Chinese', /lang="zh-Hans"/.test(page) && /俯冲轰炸/.test(page) && page.includes('href="/?lang=zh"'));
+  const priv = ['privacy/index.html', 'zh/privacy/index.html'].map(f => pages.includes(f) ? fs.readFileSync(path.join(out, f), 'utf8') : '');
+  ok('the privacy page, twice, reached from every page', /local storage/.test(priv[0]) && /本地存储/.test(priv[1]) && !/undefined|\{CHANGED\}/.test(priv.join('')) && pages.every(f => /href="(\/zh)?\/privacy\/"/.test(fs.readFileSync(path.join(out, f), 'utf8'))));
   ok('no page names another site as its own', pages.every(f => fs.readFileSync(path.join(out, f), 'utf8').includes(`<link rel="canonical" href="${SITE}/`)));
 } finally { fs.rmSync(out, { recursive: true, force: true }); }
 console.log(bad ? `\n${bad} failed` : '\nall site checks passed'); process.exit(bad ? 1 : 0);

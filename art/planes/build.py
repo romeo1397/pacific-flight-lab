@@ -16,8 +16,10 @@ def mat(name, col, rough=.5, metal=0., alpha=1.):
 mat('skin', 'ffffff'); mat('paint', D['top'], .55); mat('under', D['under'], .55); mat('dark', '0b0c0d', .9); mat('inside', D['inside'], .7); mat('well', D['well'], .7); mat('steel', '6f7276', .4, .9); mat('engine', '3a3c3f', .5, .7); mat('exhaust', '4a3a30', .7, .6); mat('tire', '17181a', .88); mat('prop', D['prop'], .5, .3 if US else .8); mat('tip', 'c9a227' if US else '9e2a20', .5); mat('red', '9e2a20', .55); mat('leather', '4a3222', .7); mat('cloth', '6b5a3c', .85); mat('face', 'b98a68', .6); mat('black', '2c2e31', .6); mat('white', 'd8d8d0', .6); mat('glass', 'cfe0e2', .04, 0, .16); mat('paintcone', D.get('radome', '3f6b55'), .5)
 FINE = D.get('fine'); objs = []; put = lambda b, name, **k: objs.append(b.obj(name, **k)) or objs[-1]; TH = np.linspace(-np.pi/2, np.pi/2, 41); c0, c1, cw = D['cock']; lip, cowl = D['lip'], D['cowl']
 if FINE: import fine; fine.init(globals())   # the second pass (fine.py)
+HERO = None
+if ID == 'f4u1d': import f4u as HERO; HERO.init(globals())   # the third pass, this one type (f4u.py)
 # ---- fuselage, with the cockpit left open above the sill
-b = MB(); t2 = D['T2'][0][0] if D['T2'] else None; brk = [a for a, _ in D['W']] + [cowl] + [v for r in GL for v in r]; ST = np.unique(np.round(np.r_[brk, np.arange(lip + .3, g.L, D.get('frames', .11)), c0, c1, (t2 or c1)], 3)); ST = ST[ST <= g.L]
+b = MB(); t2 = D['T2'][0][0] if D['T2'] else None; brk = [a for a, _ in D['W']] + [cowl] + [v for r in GL for v in r]; ST = np.unique(np.round(np.r_[brk, [c0 + .021, c0 + .06] if HERO else [], np.arange(lip + .3, g.L, D.get('frames', .11)), c0, c1, (t2 or c1)], 3)); ST = ST[ST <= g.L]
 def ring_(s, top=None): # section points and matching texture coordinates
     th = TH
     if c0 + .02 < s < c1 - (.005 if top == 1 else .02) and (t2 is None or s < t2 + 1e-6 and top != 2): a = g.th_x(s, float(g.wc(s))) if top is None else math.acos(min(1, float(g.wc(s))/float(g.Wf(s)))); th = np.r_[np.linspace(-np.pi/2, a, 33), np.full(8, a)]
@@ -64,7 +66,7 @@ for z, X_, rr in rows:
 for q in SIDES: xw = float(g.wc(sp + .35))*.90; b.plate(B([sp + .12, sp + .75, sp + .75, sp + .12], q*xw, [zs(sp) - .34, zs(sp) - .34, zs(sp) - .18, zs(sp) - .18]), .05, 'black'); b.tube([B(sp + .34, q*(xw - .05), zs(sp) - .20), B(sp + .30, q*(xw - .06), zs(sp) - .09)], .010, 'steel', 6)
 b.tube([B(es - .30, 0, fl), B(es - .36, 0, zs(sp) - .22)], .014, 'steel', 8); b.tube([B(es - .36, 0, zs(sp) - .24), B(es - .37, 0, zs(sp) - .12)], .02, 'black', 8)
 if ID in ('f4f3', 'tbf1'): z = zt; b.plate(B([sp - .01, sp - .01, sp + .09, sp + .09], [-.04, .04, .04, -.04], z + .012), .045, 'black'); b.plate(B([sp + .07, sp + .07, sp + .01, sp + .01], [-.036, .036, .036, -.036], [z + .04, z + .04, z + .125, z + .125]), .004, 'glass')
-for sx in SIDES if D.get('exh') is not False else ():
+for sx in SIDES if D.get('exh') is not False and not HERO else ():
     ez = D.get('exh') or {'f4f3': (-.62, 1.60), 'sbd3': (-.50, 1.20), 'd3a1': (-.60, 1.52), 'tbf1': (-.50, 1.80), 'b5n2': (-.40, 1.62)}[ID]; i = g.row(ez[1]); x = float(np.interp(ez[0], g.Z[i][:91], g.X[i][:91])); b.tube([B(ez[1] - .22, sx*(x - .10), ez[0]), B(ez[1], sx*(x + .02), ez[0] - .01), B(ez[1] + .16, sx*(x + .05), ez[0] - .03)], [.07, .068, .062], 'exhaust', 12)
 if D.get('cowlguns'): x, z, s = D['cowlguns']; [b.tube([B(s, sx*x, z), B(s + .55, sx*x, z + .0)], .016, 'black', 6) for sx in SIDES]        # muzzle tubes only
 for s, x, z, h in [(m[0], 0, m[1], m) for m in D['mast']]: b.tube([B(h[0], 0, h[1] - .1), B(h[2], 0, h[3])], [.028, .014], 'paint', 8)
@@ -105,14 +107,14 @@ put(b, 'Pilot', smooth=60); b = MB(); [person(b, s, z, -1 if i == len(D['crew'])
 if D.get('rear'): s, z = D['rear']; b = MB(); b.tube([B(s, 0, z), B(s + .75, 0, z + .10)], .018, 'black', 7); b.tube([B(s - .15, 0, z - .02), B(s + .12, 0, z + .02)], .035, 'black', 8); put(b, 'RearGun', smooth=50)
 # ---- wings
 T18 = np.linspace(0, 1, 15)**1.75; W = lambda x, f, d, sx: B(*(lambda q: (q[0], sx*x, q[1]))(g.wing(x, f, d))); wu = lambda i, x, f: g.uv(i, np.full(np.shape(f), x), g.LE(x) + f*(g.TE(x) - g.LE(x))); midw = lambda c: np.stack([c[:, 0], c[:, 1], np.interp(np.abs(c[:, 0]), [a for a, _, _ in D['wz']], [(l + h)/2 for _, l, h in D['wz']])], -1)
-frac = lambda k, x: float((g.hinge(k, x) - g.LE(x))/(g.TE(x) - g.LE(x))); a0, a1 = D['ail'][:2]; f0, f1 = D['flap'][:2] if D.get('flap') else (a0, a0); brakes = D.get('brakes'); mats = lambda i: 'skin'
+frac = lambda k, x: float((g.hinge(k, x) - g.LE(x))/(g.TE(x) - g.LE(x))); a0, a1 = D['ail'][:2]; f0, f1 = D['flap'][:2] if D.get('flap') else (a0, a0); brakes = D.get('brakes'); mats = lambda i: 'skin'; HERO and HERO.late(globals())
 for sx in SIDES:
     R = 'R' if sx > 0 else 'L'; b = MB(); MAIN = (g.LE, g.TE, g.WB, g.WT); tabs = lambda t, e=0.: (lambda w: (spec.Pchip(w[:, 0], w[:, 1]), spec.Pchip(w[:, 0], w[:, 2]), (lambda x: MAIN[2](x) - e), (lambda x: MAIN[3](x) + e)))(np.array(t))
     if SW: g.LE, g.TE, g.WB, g.WT = tabs(SW['glove'], SW['grow'])   # a swing wing: first the glove, a little thicker than the wing that slides into it
     cuts = [(D['xr'], SW['to'], None)] if SW else [(D['xr'], f0, None)] + ([(f0, 1.72, 'flapc'), (1.72, f1, 'flap')] if brakes else [(f0, f1, 'flap')]) + [(f1, a0, None), (a0, a1, 'ail'), (a1, g.half, None)]
     for x0, x1, k in cuts:
         if x1 - x0 < .012: continue
-        xs = np.linspace(x0, x1, max(3, int((x1 - x0)/.38) + 1)); xs = np.unique(np.r_[xs, [q for q in (g.half - .55, g.half - .35, g.half - .2, g.half - .1, g.half - .05, g.half - .02) if x0 < q < x1], [a for a, _, _ in D['wz'] if x0 < a < x1]]) if k is None else xs; up, lo, uu, ul = [], [], [], []
+        xs = np.linspace(x0, x1, max(3, int((x1 - x0)/(.17 if HERO and x0 < 1 else .38)) + 1)); xs = np.unique(np.r_[xs, [q for q in (g.half - .55, g.half - .35, g.half - .2, g.half - .1, g.half - .05, g.half - .02) if x0 < q < x1], [a for a, _, _ in D['wz'] if x0 < a < x1]]) if k is None else xs; up, lo, uu, ul = [], [], [], []
         for x in xs:
             h = frac(k[:4] if k == 'flapc' else k, x) - .003 if k else 1.; hu = 1. if k == 'flapc' or k == 'flap' and not brakes else h; fu = T18*h if hu == h else np.r_[T18*h, h + (1 - h)*np.array([.35, .7, 1])]; up.append(W(x, fu, 1, sx)); uu.append(wu('WT', x, fu)); lo.append(W(x, T18*h, -1, sx)); ul.append(wu('WB', x, T18*h))
         up, lo = np.array(up), np.array(lo); b.grid(up, uu, 'skin', ref=midw); b.grid(lo, ul, 'skin', ref=midw)
@@ -124,7 +126,7 @@ for sx in SIDES:
         for s in np.linspace(s0, s1, 14):
             u = (s - s0)/(s1 - s0); k_ = 0; k = 1 - max(0., (s - te + .12)/(s1 - te + .12))**.55 if s > te - .12 else 1.; hx = float(g.Wf(s)); zi = float(g.wing(xo, min(1., (s - float(g.LE(xo)))/(te - float(g.LE(xo)))), 1)[1]) + .02*0; zi = max(zi, float(g.Bf(s))*.80); top = zi + .30*(1 - u*.6)*min(1., u*2.6)**1.5; ih = g.row(s); hxz = lambda z: float(np.interp(z, g.Z[ih], g.X[ih])); xe = hxz(zi) + (xo - hxz(zi))*k; q = np.linspace(0, 1, 7); zz = zi + (top - zi)*(1 - q)**2.2; xx = np.array([hxz(z) for z in zz]) - .01; xq = xx[0] + (xe - xx[0])*q; xq = np.maximum(xq, xx); Pn.append(B(s, sx*xq, zz)); U.append(g.uv('WT', np.clip(xq, .45, 1.2), np.full(7, min(s, te - .06))))
         Pn = np.array(Pn); b.grid(Pn, None, 'paint', ref=lambda c: c - [0, 0, 1]); low = Pn - [0, 0, .012]; b.grid(low, None, 'under', ref=lambda c: c + [0, 0, 1])
-    put(b, 'Wing' + R, smooth=40)
+    put(b, 'Wing' + R, smooth=40); HERO and HERO.wing(objs[-1], sx)
     if SW: # then the outer wing: one piece that turns about an upright pin
         g.LE, g.TE, g.WB, g.WT = tabs(SW['panel']); b = MB(); xs = np.unique(np.r_[np.linspace(SW['from'], g.half, 18), [q for q in (g.half - .55, g.half - .35, g.half - .2, g.half - .1, g.half - .05, g.half - .02)], [a for a, _, _ in D['wz'] if SW['from'] < a < g.half]]); up = np.array([W(x, T18, 1, sx) for x in xs]); lo = np.array([W(x, T18, -1, sx) for x in xs])
         b.grid(up, [wu('WT', x, T18) for x in xs], 'skin', ref=midw); b.grid(lo, [wu('WB', x, T18) for x in xs], 'skin', ref=midw); [b.poly(np.vstack([up[i], lo[i][::-1][1:-1]]), 'paint', d=[d, 0, 0]) for i, d in ((0, -sx), (-1, sx))]; put(b, 'Swing' + R, smooth=40, pivot=B(SW['pin'][0], sx*SW['pin'][1], SW['pin'][2]), axis=[0., -1.*sx, 0.], angle=math.radians(SW['sweep'])); g.LE, g.TE, g.WB, g.WT = MAIN
@@ -184,7 +186,8 @@ for sx in SIDES:
         put(eb, f"Engine{'R' if sx > 0 else 'L'}{j + 1}", smooth=50)
 HUBS = [B(e['lip'] - .14, q*e['x'], e['z']) for q in (-1, 1) for e in (NAC[::-1] if q < 0 else NAC)]      # where the propellers turn, from the left wing tip to the right
 # ---- propeller
-if D.get('dia'):
+if HERO: HUB = B(.42, 0, 0); HERO.prop(HUB, lip)
+elif D.get('dia'):
     sp, hs, hr = D['hub']; HUB = HUBS[0] if NAC else B(.42 if hs < .6 else .45, 0, cy if ID in ('f4f3',) else 0); b = MB(); hz = HUB[2]
     if D.get('spinner'): b.lathe([(-.42*u, hr*math.sqrt(max(0, 1 - u*u))) for u in np.linspace(1, 0, 12)] + [(.10, hr), (.10, .05)], (0, -1, 0), HUB, 'prop', 28)
     else: b.lathe([(-.42, 0), (-.415, .035), (-.39, .055), (-.24, .058), (-.235, .085), (-.12, .088), (-.11, hr), (.10, hr*.95), (.105, .05), (lip - .2, .05)], (0, -1, 0), HUB, 'steel', 20)
@@ -204,13 +207,16 @@ for sx in SIDES if G else ():
         z0_ = float(g.WB(x)); pr = [(z0_ + .05, 1.93, 2.35, .10), (-.95, 1.95, 2.34, .10), (-1.05, 1.93, 2.36, .11), (-1.15, 1.75, 2.62, .14), (-1.35, 1.60, 2.95, .165), (-1.55, 1.545, 3.17, .165), (-1.72, 1.57, 3.12, .15), (-1.84, 1.63, 2.85, .12)]; t = np.linspace(0, 2*np.pi, 25); f = (1 - np.cos(t))/2; b.grid([[B(a + f_*(e - a), sx*x + np.sign(math.sin(q))*sx*h*float(spec.naca(f_**.8))/.5, zz) for q, f_ in zip(t, f)] for zz, a, e, h in pr], None, 'under', ref=lambda c: np.stack([c[:, 0]*0 + sx*x, np.clip(c[:, 1], S0 - 2.7, S0 - 1.8), c[:, 2]], -1)); a, e, h = pr[-1][1:]; b.poly([B(a + f_*(e - a), sx*x + np.sign(math.sin(q))*sx*h*float(spec.naca(f_**.8))/.5, pr[-1][0]) for q, f_ in zip(t, f)][:-1], 'dark', d=[0, 0, -1]); put(b, 'Gear' + R, smooth=50); continue
     if G['kind'] == 'lift': # wheel drawn up beside the fuselage
         b.tube([B(s, sx*(x - .10), z), B(s + .02, sx*(x - .26), z + .10), B(s + .12, sx*.42, z + .80), B(s + .20, sx*.30, -.45)], [.05, .05, .045, .04], 'steel', 10); b.tube([B(s, sx*(x - .16), z + .02), B(s - .10, sx*.38, -.60)], .028, 'steel', 8); u = G['up']; d = B(u[0], sx*u[1], u[2]) - B(s, sx*x, z); put(b, 'Gear' + R, smooth=50, pivot=B(s, sx*x, z), shift=vec(glv(d))); continue
-    p = np.array(B(*[G['piv'][i] for i in (0, 1, 2)])); p = p*[sx, 1, 1]; c = B(s, sx*x, z); side_ = -sx*np.sign(G['piv'][1] - x) if abs(G['piv'][1] - x) > .05 else sx; off = np.array([sx*(w/2 + .06)*(1 if G['piv'][1] > x else -1), 0, 0]); b.tube([p, p*.35 + (c + off)*.65, c + off + [0, 0, .10], c + off*.9], [.062, .055, .045, .045], 'steel', 12); b.tube([p + [0, -.32, .02], p*.4 + (c + off)*.6], .028, 'steel', 8); b.tube([c + off, c], .03, 'steel', 8); FINE and fine.leg(b, p, c, off, r)
-    q = c + off*1.5; n = np.array([sx*np.sign(off[0]*sx), 0, 0]); hh = [(p[2] - .02, .15), (p[2]*.6 + z*.4, .17), (z + r*.55, .20), (z + r*.1, .17)]; P_ = [[q[0] + (p[0] - q[0])*max(0, (h - z)/(p[2] - z)), c[1] + e*wd, h] for e, l in ((1, hh), (-1, hh[::-1])) for h, wd in l]; nz = np.cross(np.subtract(P_[1], P_[0]), np.subtract(P_[-1], P_[0])); P_ = P_ if nz[0]*off[0] > 0 else P_[::-1]; b.plate(P_, .018, 'under', 'well')
+    p = np.array(B(*[G['piv'][i] for i in (0, 1, 2)])); p = p*[sx, 1, 1]; c = B(s, sx*x, z); side_ = -sx*np.sign(G['piv'][1] - x) if abs(G['piv'][1] - x) > .05 else sx; off = np.array([sx*(w/2 + .06)*(1 if G['piv'][1] > x else -1), 0, 0]); 
+    if HERO: HERO.leg(b, p, c, off, r, w, sx)
+    else:
+        b.tube([p, p*.35 + (c + off)*.65, c + off + [0, 0, .10], c + off*.9], [.062, .055, .045, .045], 'steel', 12); b.tube([p + [0, -.32, .02], p*.4 + (c + off)*.6], .028, 'steel', 8); b.tube([c + off, c], .03, 'steel', 8); FINE and fine.leg(b, p, c, off, r)
+        q = c + off*1.5; n = np.array([sx*np.sign(off[0]*sx), 0, 0]); hh = [(p[2] - .02, .15), (p[2]*.6 + z*.4, .17), (z + r*.55, .20), (z + r*.1, .17)]; P_ = [[q[0] + (p[0] - q[0])*max(0, (h - z)/(p[2] - z)), c[1] + e*wd, h] for e, l in ((1, hh), (-1, hh[::-1])) for h, wd in l]; nz = np.cross(np.subtract(P_[1], P_[0]), np.subtract(P_[-1], P_[0])); P_ = P_ if nz[0]*off[0] > 0 else P_[::-1]; b.plate(P_, .018, 'under', 'well')
     U = B(G['up'][0], sx*G['up'][1], G['up'][2]); d0, d1 = (c - p)/np.linalg.norm(c - p), (U - p)/np.linalg.norm(U - p); ax = np.cross(d0, d1); an = math.acos(float(np.clip(d0 @ d1, -1, 1)))
     if G.get('flat'): # the wheel turns a quarter turn on the way back and lies flat in the wing (Hellcat): one rotation that takes the leg aft and the axle upright
         a0 = np.array([sx, 0., 0.]); a1 = np.array([0., 0., 1.]) - d1[2]*d1; a1 /= np.linalg.norm(a1); Rm = np.stack([d1, a1, np.cross(d1, a1)], 1) @ np.stack([d0, a0, np.cross(d0, a0)], 1).T; an = math.acos(float(np.clip((np.trace(Rm) - 1)/2, -1, 1))); ax = np.array([Rm[2, 1] - Rm[1, 2], Rm[0, 2] - Rm[2, 0], Rm[1, 0] - Rm[0, 1]])
     put(b, 'Gear' + R, smooth=50, pivot=p, axis=vec(glv(ax/np.linalg.norm(ax))), angle=an)
-if G: s, z, r, ps, pz = D['tail']; b = MB(); wheel(b, s, 0, z, r, r*.75, 1); [b.tube([B(ps, q*.03, pz + .06), B((ps + s)/2, q*.055, (pz + z)/2 + .04), B(s, q*.055, z)], .02, 'steel', 8) for q in SIDES]; put(b, 'TailWheel', pivot=B(ps, 0, pz), smooth=50, axis=[1., 0., 0.], **({'angle': D['tailang']} if D.get('tailang') else {}))   # tailang: the wheel is under the nose and folds this far forward (negative)
+if G: s, z, r, ps, pz = D['tail']; b = MB(); wheel(b, s, 0, z, r, r*.75, 1); HERO.tail(b, s, z, r, ps, pz) if HERO else [b.tube([B(ps, q*.03, pz + .06), B((ps + s)/2, q*.055, (pz + z)/2 + .04), B(s, q*.055, z)], .02, 'steel', 8) for q in SIDES]; put(b, 'TailWheel', pivot=B(ps, 0, pz), smooth=50, axis=[1., 0., 0.], **({'angle': D['tailang']} if D.get('tailang') else {}))   # tailang: the wheel is under the nose and folds this far forward (negative)
 # ---- racks and openings
 b = MB(); 
 if ID == 'sbd3': b.tube([B(2.0, -.16, -.86), B(2.75, -.16, -.90)], .022, 'steel', 6); b.tube([B(2.0, .16, -.86), B(2.75, .16, -.90)], .022, 'steel', 6)
@@ -222,8 +228,6 @@ if ID == 'ohka': # three rocket tubes in the tail, the fuze with its vane on the
     b.lathe([(-.045, 0), (-.045, .016), (-.02, .024), (.012, .038)], (0, -1, 0), B(lip, 0, 0), 'steel', 14); b.plate(B(lip - .032, [-.06, .06, .06, -.06], [-.009, -.009, .009, .009]), .004, 'steel'); b.plate(B(lip - .032, [-.009, .009, .009, -.009], [-.06, -.06, .06, .06]), .004, 'steel')
     zt = float(g.T(2.42)); b.tube([B(2.42, 0, zt - .02), B(2.42, 0, zt + .075)], .006, 'black', 6); b.lathe([(.0045*math.sin(q), .036 + .0045*math.cos(q)) for q in np.linspace(0, 2*np.pi, 7)], (0, -1, 0), B(2.42, 0, zt + .111), 'black', 20); zt = float(g.T(1.95)); b.tube([B(1.95, 0, zt - .02), B(1.95, 0, zt + .105)], .005, 'black', 6); b.ball(B(1.95, 0, zt + .111), .009, 'black', 8, 5)
     zt = float(g.T(2.2)); b.plate(B([2.14, 2.26, 2.26, 2.14], 0, [zt - .02, zt - .02, zt + .05, zt + .05]) + [-.012, 0, 0], .024, 'steel')
-if ID == 'f4u1d': # the air intakes in the leading edge beside the fuselage, and the muzzles of the six guns
-    for sx in SIDES: b.plate([W(x, f, d, sx) + [0, .006, 0] for x, f, d in ((.80, .010, 1), (1.38, .010, 1), (1.38, .012, -1), (.80, .012, -1))], .004, 'dark'); [b.lathe([(0, .014), (.09, .014)], (0, -1, 0), W(x, 0, 1, sx) + [0, .03, .0], 'black', 8) for x, _ in D['guns']]
 b.n and put(b, 'Racks', smooth=40)
 # ---- what the jets add, all of it from the spec: the end of the jet pipe, pylons, plain solid pieces, air brakes
 b = MB(); slab_ = lambda pts, x, t, m: (lambda P: b.plate(P if sum(np.cross(P[i] - P[0], P[i+1] - P[0]) for i in range(1, len(P) - 1))[0] > 0 else P[::-1], t, m))(np.array([B(s, x - t/2, z) for s, z in pts]))

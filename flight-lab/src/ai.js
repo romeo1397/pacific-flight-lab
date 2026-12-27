@@ -263,6 +263,9 @@ export class Pilot {
   // ---------- what keeps him alive, whatever he wanted to do
   guard(dt, W) {
     const a = this.u.ac, aim = this.aim, v = a.vel, V = Math.max(v.length(), 30), vh = Math.hypot(v.x, v.z);
+    // other aircraft are solid (collide.js): seven times a second he looks who will pass too close, and goes round. Pressing: all the stick away from it; otherwise a lean that way
+    this.jamT = (this.jamT ?? 0) - dt; if (this.jamT <= 0) { this.jamT = .14; this.jam = this.traffic(W); }
+    if (this.jam >= 1) { aim.copy(v).divideScalar(V).addScaledVector(this.dodge, 1.3).normalize(); this.fire = false; } else if (this.jam > 0) aim.addScaledVector(this.dodge, .9 * this.jam).normalize();
     // faster than the airframe likes: close the throttle, then ease the nose up
     this.dv = lerp(this.dv ?? 0, (a.ias - (this.v0 ?? a.ias)) / Math.max(dt, 1e-3), Math.min(1, dt * 3)); this.v0 = a.ias; // how fast the speed is changing
     const fast = (a.ias + Math.max(this.dv, 0) * 3) * 3.6 / a.spec.vne; // where the speed will be in three seconds
@@ -286,6 +289,25 @@ export class Pilot {
     if (spare < 0) this.pullT = .5; else this.pullT -= dt;
     if (this.pullT > 0) { aim.set(hx, 0, hz); if (this.detour?.turn) turnY(aim, this.detour.turn * .6); pitch(aim, clamp(.3 - spare / 150, .25, .8), a.fwd); this.throttle = fast > .8 ? 0 : 1.1; this.airbrake = fast > .8 && !!a.spec.airbrake; this.fire = false; } // pull out, now
     else if (!this.steep) { const y = -Math.max(spare, 0) / (2.2 * V); if (aim.y < y) pitch(aim, y, a.fwd); } // level off gently: never sink faster than the room below allows
+  }
+  // Other aircraft in his way. For each one near him: when will it be nearest, going on as both go now, and how near? Too near is nearer than half of both spans
+  // and a margin, and the margin grows with the time still to go (10 m x t^2): in that time either of them can turn that far. Sets this.dodge, the way to go to
+  // miss the worst of them, and returns how pressing it is (1 and more: now). Of two pilots dead ahead of each other each turns to his own right, and the lower
+  // one goes under. The one he is attacking he lets come nearer than anybody else: he is shooting at him. EST: the times and the margin, tuned in test/collide.mjs
+  traffic(W) {
+    const me = this.u, a = me.ac, V = Math.max(a.vel.length(), 1), seen = this.seen ??= new Map(); let worst = 0; this.dodge ??= new Vector3(); if (seen.size > 40) seen.clear(); // seen: how fast each one near him was closing at the last look
+    for (const u of W.units) { if (u === me || u.dead || u.ac.crashed || u.ac.onGround) continue; const o = u.ac; R.copy(o.pos).sub(a.pos); const d2 = R.lengthSq(); if (d2 > 810000) continue;
+      T.copy(o.vel).sub(a.vel); const vv = T.lengthSq(), rt = R.dot(T), room = (a.spec.span + o.spec.span) * .5 + 6, tgt = u === this.tgt, far = tgt ? 1.9 : 3, t = vv > 4 && rt < 0 ? Math.min(-rt / vv, far) : 0;
+      const mate = this.lead && (u === this.lead && u.ai?.think || u.ai?.lead === this.lead) || u.ai?.lead === me; /* a leader who is a player is watched like anybody else: nobody knows what he will do next */ if (mate) { const d = Math.sqrt(d2), near = room * .6 + 3; if (d < near && (1 - d / near) * .8 > worst) { worst = (1 - d / near) * .8; this.dodge.copy(R).divideScalar(-Math.max(d, 1)); } continue; } // his own formation flies close on purpose: he only eases away from one who is almost touching
+      P.copy(R).addScaledVector(T, t); const miss = P.length(), wide = room + 10 * t * t; if (miss > wide) continue;
+      const sure = miss < room ? 1 : 1 - (miss - room) / (wide - room), closing = t > 0 ? -rt / Math.sqrt(d2) : 0;
+      let press = t > 0 ? sure * 1.4 * smooth(far, tgt ? 1.25 : 1.5, t) * smooth(2, 8, closing) : (1 - miss / room) * .5; // not closing: they fly side by side, and he only leans away
+      if (d2 < 32400) { const was = seen.get(u), grow = was !== undefined ? clamp((closing - was) / .14, 0, 80) : 0, gap = Math.max(Math.sqrt(d2) - room, 0); seen.set(u, closing); // within 180 m: are they closing faster and faster? Two who turn towards each other are, and the straight lines say nothing of it until it is too late
+        if (grow > 8 && closing > 8) press = Math.max(press, 1.4 * smooth(far, 1.3, (Math.sqrt(closing * closing + 2 * grow * gap) - closing) / grow)); }
+      if (press <= worst) continue; worst = press;
+      const along = P.dot(a.vel) / V; P.addScaledVector(a.vel, -along / V); // where the other will be then, seen across the way this one is going
+      if (P.lengthSq() > 2.25) this.dodge.copy(P).normalize().negate(); else this.dodge.copy(a.right).setY(R.y > 0 ? -.8 : .8).normalize(); }
+    return worst;
   }
   // is there land between him and where he wants to go? null: no. Otherwise how far to turn and how steeply to climb
   plan(W) {
