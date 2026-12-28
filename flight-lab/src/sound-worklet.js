@@ -34,7 +34,7 @@ class Sim extends AudioWorkletProcessor {
     if (type === 'thump') { H(.9 * g, 130, 52, .09, 500, .05, .9, pan); H(.45 * g, 260, 140, .05, 2600, .09, 1.2, pan); } // wheels touch, or gear locks
     if (type === 'chirp') H(.22 * g, 900, 620, .05, 5200, .14, 1.4, pan); if (type === 'hit') H(.40 * g, 520, 240, .035, 4200, .045, 1.8, pan);
     if (type === 'boom') { H(1.0 * g, 95, 30, .45, 700, .8, 3.6, pan); H(.6 * g, 190, 60, .12, 3200, .22, 2.4, pan); }
-    if (type === 'flak') { const near = cl(1 - d / 260, 0, 1); H((.30 + .75 * near) * g, 120, 38, .10 + .10 * near, 500 + 700 * near, .16 + .22 * near, 3.2, pan); if (near > .05) H(.75 * near * g, 420, 150, .02, 7500, .035, 2.8, pan); } // near: a crack, far: a dull thud
+    if (type === 'flak') { const near = cl(1 - d / 260, 0, 1); H((.30 + .75 * near) * g, 120, 38, .10 + .10 * near, 500 + 700 * near, .16 + .22 * near, 3.2, pan); if (near > .05) { H(.95 * near * g, 420, 150, .02, 7500, .035, 2.8, pan); H(.6 * near * g, 70, 28, .22, 420, .5, 3.4, pan); } } // near: a crack, far: a dull thud
     if (type === 'whizz') W(Math.max(d, 1.5), v, 1500 + 900 * rnd(), g, pan);
     if (type === 'ping') { H(.75 * g, 230, 90, .04, 3000, .03, 2.2, pan); H(.30 * g, 1900 + 900 * rnd(), 1700, .07, 9000, .02, 1, pan); H(.22 * g, 3100 + 700 * rnd(), 3000, .05, 9000, .01, 1, -pan); } // struck
     if (type === 'rattle') for (let i = 0; i < 7; i++) this.q.push({ type: 'tick', g: g * (.4 + rnd()), pan: rnd() * 2 - 1, at: currentTime + rnd() * .16 });
