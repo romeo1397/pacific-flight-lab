@@ -288,7 +288,7 @@ const RULES = [
   [/^Photo mode: (.+)$/, n => `拍照模式：${tr(n)}`],
   // legend
   [/^(\d+)\. (.+?)( ✓)?( ▸)?$/, (n, t, ok, on) => `${n}. ${tr(t)}${ok ?? ''}${on ?? ''}`], [/^A flight of this chapter is kept: (\d+:\d+) on the clock, aircraft (\d+)$/, (t, n) => `这一章有一次没飞完的飞行：还剩 ${t}，飞机 ${n} 架`], [/^Done\. Best score (\d+)$/, n => `已完成。最高得分 ${n}`], [/^Flown (\d+) times, not yet won$/, n => `飞过 ${n} 次，还没打赢`],
-  [/^Land aboard (.+)$/, h => `在${tr(h)}上着舰`], [/^Take off, fly a circuit and land aboard (.+)$/, h => `起飞，绕一圈，再降回${tr(h)}`], [/^Wreck the flight deck of (.+)$/, e => `炸毁${tr(e)}的飞行甲板`], [/^You are aboard (.+)$/, h => `你已在${tr(h)}上着舰`], [/^((?:USS|IJN|HMS) [^:]+) cannot fly aircraft any more$/, e => `${tr(e)}已无法起降飞机`],
+  [/^Land aboard (.+)$/, h => `在${tr(h)}上着舰`], [/^Take off, fly a circuit and land aboard (.+)$/, h => `起飞，绕一圈，再降回${tr(h)}`], [/^Wreck the flight deck of (.+)$/, e => `炸毁${tr(e)}的飞行甲板`], [/^Fighters are taking off from (.+)$/, e => `${tr(e)}上的战斗机正在起飞`], [/^You are aboard (.+)$/, h => `你已在${tr(h)}上着舰`], [/^((?:USS|IJN|HMS) [^:]+) cannot fly aircraft any more$/, e => `${tr(e)}已无法起降飞机`],
   [/^(.+?)\. Bring your aircraft back aboard (.+) within (\d+) minutes\. You have (\d+) aircraft\.$/, (who, h, min, n) => `${tr(who)}。在 ${min} 分钟内把飞机降回${tr(h)}。你有 ${n} 架飞机。`],
   [/^(Japan|USA), (.+)$/, (a, b) => `${tr(a)} · ${tr(b)}`], [/^(\d+) km\/h, climb ([\d.]+) m\/s$/, (a, b) => `${a} km/h，爬升 ${b} m/s`],
   [/^AA (\d+)%$/, a => `防空 ${a}%`], [/^ping (\d+) ms$/, a => `延迟 ${a} ms`], [/^you (\d+) : (\d+) him$/, (a, b) => `你 ${a} : ${b} 对方`], [/^aircraft (\d+)$/, a => `剩余飞机 ${a}`],

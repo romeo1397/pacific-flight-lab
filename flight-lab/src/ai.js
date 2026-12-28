@@ -51,12 +51,14 @@ export class Pilot {
     // flying with others. lead: the unit he flies on, slot: his place beside it (m right, up, behind). ward: the unit or ship he covers, leash: how far from
     // it he goes after an enemy. cap: the ship he circles over when idle. base: the ship he goes home to. wait: he circles until told otherwise
     this.lead = null; this.slot = new Vector3(40, -5, 40); this.ward = null; this.leash = 0; this.cap = null; this.base = null; this.wait = false; this.leading = false;
+    this.deck = null; /* the ship whose deck he is taking off from (sortie.js: fromShip) */
     this.free = false; this.rejoin = false; this.recovered = false; this.trim = 0; this.dropWith = false; this.leadLoad = null;
     let w = 0, m = 0; for (const g of s.guns) { const x = g.dmg * g.rps; w += x; m += x * g.mv; } this.mv = w ? m / w : 800;
   }
 
   think(dt, W) {
     this.clock += dt; if (this.done) this.away += dt; this.fire = this.drop = this.airbrake = this.steep = false; this.throttle = 1; this.floor = this.k.deck; this.skip = null; this.reach = 1e9; // reach: metres he means to go on the way his nose points (plan looks no farther for mountains)
+    if (this.deck && this.takeOff()) return;
     this.watch(dt, W);
     if (this.lead?.ai?.done && !this.free) this.done = true; // his leader has turned for home
     if (this.gorge) { this.choose(dt, W); if (this.gorge.fly(this, dt, W)) return; } // the Canyon map: down between the walls (gorge.js)
@@ -68,6 +70,11 @@ export class Pilot {
     if (this.k.smart && this.u.hurt.fire > 0 && this.agl > 500) { pitch(this.aim, -.55, this.u.ac.fwd); this.throttle = 1.1; this.fire = false; } // on fire: a fast dive may blow it out
     this.guard(dt, W);
   }
+
+  // ---------- off a deck: full throttle straight along her, the tail up, and away at a gentle climb; the wheels come up once he is clear. True while it lasts
+  takeOff() { const a = this.u.ac, s = this.deck, c = a.ctl, h = a.pos.y - (s.info.deckZ ?? 15);
+    if (s.gone || h > 60 || this.clock > 45) { c.gear = false; c.flap = 0; this.deck = null; return false; }
+    this.throttle = 1; this.aim.copy(s.fwd).setY(a.onGround ? .03 : .13).normalize(); if (!a.onGround && h > 10) c.gear = false; if (h > 35) c.flap = 0; return true; }
 
   // ---------- who is behind me
   watch(dt, W) {

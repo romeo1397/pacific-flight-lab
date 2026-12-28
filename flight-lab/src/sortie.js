@@ -53,7 +53,10 @@ export class Sorties {
       this.g.pilot(u, f.level ?? this.g.level(f.nation)); u.flight = f; u.no = i + 1; f.units.push(u); }
     this.order(f); return f; }
   // off the deck of her carrier: already flying, strung out ahead of the ship, and closing up as they go
-  fromShip(f) { const s = f.base, at = new Vector3().copy(s.pos).addScaledVector(s.fwd, 1100).setY((s.info.deckZ ?? 15) + 180); return this.launch(f, at, Math.atan2(s.fwd.x, -s.fwd.z) / RAD, null, 4); }
+  // An enemy flight that can use a deck starts on it instead (g.spot, given by the game): one aircraft at a time from the take-off place, the next when the
+  // deck ahead is clear (step). Those of the player's own side still begin in the air: he may be standing on that deck himself
+  fromShip(f) { if (this.g.spot && f.base && !f.base.field && this.me && f.nation !== this.me.ac.spec.nation && this.g.deckFit(f.id)) { f.wave++; f.next = null; f.deckQ = f.n; f.deckT = this.t; return f; }
+    const s = f.base, at = new Vector3().copy(s.pos).addScaledVector(s.fwd, 1100).setY((s.info.deckZ ?? 15) + 180); return this.launch(f, at, Math.atan2(s.fwd.x, -s.fwd.z) / RAD, null, 4); }
   // who leads, who follows, who covers whom. Done again and again: leaders fall
   order(f) {
     const me = this.me && alive(this.me) ? this.me : null, live = f.units.filter(u => alive(u) && !u.ai.recovered), own = f.player || f.guest !== undefined, lead = f.player ? me : f.guest !== undefined ? (f.guest && alive(f.guest) ? f.guest : null) : live[0]; f.lead = lead ?? live[0] ?? null;
@@ -83,6 +86,7 @@ export class Sorties {
     // fighters over the carriers of both sides
     if (id !== 'island') my.forEach(s => { const f = mk(mine, 'fighter', N[2], 'cap', { base: s }); if (f) this.launch(f, P.copy(s.pos).addScaledVector(s.right, 1500).setY(2800), Math.atan2(s.fwd.x, -s.fwd.z) / RAD); });
     if (strike && m.cap !== false) en.forEach((s, j) => { const f = mk(theirs, 'fighter', N[3 + Math.min(j, 1)], 'cap', { base: s }); if (f) this.launch(f, P.copy(s.pos).addScaledVector(s.right, 1500).setY(2800), Math.atan2(s.fwd.x, -s.fwd.z) / RAD); });
+    if (strike && m.cap !== false && this.g.spot) en.forEach((s, j) => mk(theirs, 'fighter', Math.ceil(N[3 + Math.min(j, 1)] / 2), 'cap', { base: s, alert: 6000, once: true })); // and some kept on her deck, which take off when he comes within 6 km: easy to catch as they roll, a nuisance once they are up
     if (id === 'island' && m.field) { const s = m.field, f = mk(theirs, 'fighter', N[3] + 1, 'cap', { base: s, gap: 70 }); if (f) this.launch(f, P.copy(s.pos).addScaledVector(s.right, 1500).setY(2800), 0); return this; } // fighters from the field, and more of them while it lasts
     if (m.raid === false) return this; // a chapter in which nobody comes for his carrier
     // the enemy's own strike, on its way to his carrier: again and again when the game is to keep her afloat
@@ -108,6 +112,11 @@ export class Sorties {
     for (const f of this.flights) {
       for (let i = f.units.length; i--;) { const u = f.units[i], p = u.ai; if (p.recovered || p.done && p.away > 240 || (u.dead || u.ac.crashed) && this.t - (u.goneT ??= this.t) > 18) { if (p.recovered) f.back = (f.back ?? 0) + 1; this.g.remove(u); f.units.splice(i, 1); } }
       if (f.hold && this.g.up()) f.hold = false;
+      if (f.alert) { const s = f.base; if (s && !s.gone && this.g.deckOK(s) && this.g.near(s, f.alert)) { f.alert = 0; this.fromShip(f); } continue; } /* the fighters kept on deck: up when an enemy player comes this near */
+      if (f.deckQ) { const s = f.base; if (!s || s.gone || !this.g.deckOK(s)) f.deckQ = 0; /* her deck is wrecked: those not yet off stay aboard */
+        else if (this.t >= f.deckT && this.g.clear(s)) { const u = this.g.make(f.id); this.g.spot(u, s); this.g.pilot(u, f.level ?? this.g.level(f.nation)); u.ai.deck = s; u.flight = f; u.no = f.n - f.deckQ + 1; f.units.push(u); if (f.deckQ-- === f.n) this.g.say?.(f, s); f.deckT = this.t + 7; }
+        this.order(f); continue; }
+      if (f.once && f.wave && !f.units.some(u => alive(u))) continue; /* scrambled once: no second wave */
       if (f.guest !== undefined) { const g = f.guest, a = g?.ac; if (!f.wave && f.n && g && alive(g) && !a.onGround && a.pos.y > 150) { const v = a.vel.length() * 3.6; this.launch(f, a.pos, Math.atan2(a.fwd.x, -a.fwd.z) / RAD, v > 250 ? v : null); } else this.order(f); continue; } /* once, and no second wave: as with the host's own flight */
       if (!f.units.some(u => alive(u)) && !f.player) { f.next ??= this.t + f.gap; if (this.t >= f.next) { if (f.raid && !f.raid.ship.gone) this.raid(f); else { const b = f.base && !f.base.gone && this.g.deckOK(f.base) ? f.base : f.base?.field ? null : this.g.deck?.(f.nation); if (b) { f.base = b; this.fromShip(f); } else f.next = this.t + 30; } } continue; } // from another carrier of his side when his own cannot launch // the next wave, when her deck can still send one
       this.order(f); }
